@@ -1,4 +1,4 @@
-import { InferSchemaType, model, models, Schema } from "mongoose";
+import { InferSchemaType, model, models, Schema, type Model } from "mongoose";
 
 const packageSchema = new Schema(
   {
@@ -29,6 +29,8 @@ packageSchema.index({ isActive: 1, createdAt: -1 });
 
 export type Package = InferSchemaType<typeof packageSchema>;
 
-const PackageModel = models.Package ?? model("Package", packageSchema);
+const PackageModel =
+  (models.Package as Model<Package> | undefined) ??
+  model<Package>("Package", packageSchema);
 
 export default PackageModel;
