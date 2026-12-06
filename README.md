@@ -23,9 +23,9 @@ ESLint, and Prettier. No product features have been added yet.
    Copy-Item .env.example .env.local
    ```
 
-3. Update `.env.local` with your MongoDB connection string and required application
-   settings (`JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SITE_URL`, and
-   `NODE_ENV`). Generate a secret with:
+3. Update `.env.local` with your local MongoDB connection string, a unique
+   `JWT_SECRET`, and `ADMIN_NAME` when creating an admin account. Generate a
+   secret with:
 
    ```powershell
    node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
@@ -41,15 +41,23 @@ ESLint, and Prettier. No product features have been added yet.
 
 ## Available commands
 
-| Command                | Description                             |
-| ---------------------- | --------------------------------------- |
-| `npm run dev`          | Start the development server            |
-| `npm run build`        | Create a production build               |
-| `npm start`            | Serve the production build              |
-| `npm run lint`         | Run ESLint                              |
-| `npm run typecheck`    | Check TypeScript types                  |
-| `npm run format`       | Format project files with Prettier      |
-| `npm run format:check` | Check formatting without changing files |
+| Command                | Description                                                              |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `npm run dev`          | Start the development server                                             |
+| `npm run build`        | Create a production build                                                |
+| `npm start`            | Serve the production build                                               |
+| `npm run lint`         | Run ESLint                                                               |
+| `npm run typecheck`    | Check TypeScript types                                                   |
+| `npm run seed`         | Add five inactive placeholder directors and two inactive sample packages |
+| `npm run create-admin` | Create an admin using `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`  |
+| `npm run format`       | Format project files with Prettier                                       |
+| `npm run format:check` | Check formatting without changing files                                  |
+
+The seed data is explicitly marked as sample-only, uses placeholder dates and
+notes, and is inactive so it cannot be presented as verified travel information.
+Set the three `ADMIN_*` values in `.env.local` before running `npm run
+create-admin`. Use a unique password with at least 12 characters; only its
+bcrypt hash is stored.
 
 ## Project structure
 

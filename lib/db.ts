@@ -1,31 +1,41 @@
 import mongoose from "mongoose";
-import { env } from "./env";
 
 type MongooseCache = {
   connection: typeof mongoose | null;
   promise: Promise<typeof mongoose> | null;
 };
 
-declare global {
-  var mongooseCache: MongooseCache | undefined;
-}
-
-const cache = globalThis.mongooseCache ?? {
-  connection: null,
-  promise: null,
+const globalForMongoose = globalThis as typeof globalThis & {
+  mongooseCache?: MongooseCache;
 };
 
-globalThis.mongooseCache = cache;
+const cache = (globalForMongoose.mongooseCache ??= {
+  connection: null,
+  promise: null,
+});
 
-export async function connectToDatabase(): Promise<typeof mongoose> {
+export async function connectDb() {
   if (cache.connection) {
     return cache.connection;
   }
 
   if (!cache.promise) {
-    cache.promise = mongoose.connect(env.MONGODB_URI);
+    const mongoUri = process.env.MONGODB_URI;
+
+    if (!mongoUri) {
+      throw new Error("MONGODB_URI is not configured.");
+    }
+
+    cache.promise = mongoose.connect(mongoUri, {
+      serverSelectionTimeoutMS: 10_000,
+    });
   }
 
-  cache.connection = await cache.promise;
-  return cache.connection;
+  try {
+    cache.connection = await cache.promise;
+    return cache.connection;
+  } catch (error) {
+    cache.promise = null;
+    throw error;
+  }
 }
