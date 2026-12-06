@@ -1,6 +1,18 @@
 import { z } from "zod";
 import { nonEmptyString } from "./common";
 
+export const adminLoginSchema = z
+  .object({
+    email: z
+      .email()
+      .trim()
+      .transform((email) => email.toLowerCase()),
+    password: z.string().min(1).max(128),
+  })
+  .strict();
+
+export type AdminLoginInput = z.infer<typeof adminLoginSchema>;
+
 export const adminSchema = z.object({
   name: nonEmptyString,
   email: z

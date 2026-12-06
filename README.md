@@ -1,7 +1,7 @@
 # AWFA Hajj Kafela
 
-The project starter is built with Next.js App Router, TypeScript, Tailwind CSS,
-ESLint, and Prettier. No product features have been added yet.
+The project is built with Next.js App Router, TypeScript, Tailwind CSS, ESLint,
+and Prettier. It includes admin authentication and public inquiry submission.
 
 ## Requirements
 
@@ -58,6 +58,16 @@ notes, and is inactive so it cannot be presented as verified travel information.
 Set the three `ADMIN_*` values in `.env.local` before running `npm run
 create-admin`. Use a unique password with at least 12 characters; only its
 bcrypt hash is stored.
+
+## Admin authentication
+
+- `POST /api/admin/login` accepts an email and password and sets a secure,
+  HTTP-only, same-site session cookie that expires after 12 hours.
+- `POST /api/admin/logout` clears the session cookie.
+- `GET /api/admin/me` returns the authenticated admin profile.
+- Login attempts are limited to five per IP address per 15-minute window.
+- Unauthenticated requests to `/admin/*` are redirected to `/admin/login`;
+  admin pages are marked `noindex, nofollow`.
 
 ## Project structure
 
