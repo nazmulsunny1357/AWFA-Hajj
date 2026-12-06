@@ -68,6 +68,24 @@ bcrypt hash is stored.
 - Login attempts are limited to five per IP address per 15-minute window.
 - Unauthenticated requests to `/admin/*` are redirected to `/admin/login`;
   admin pages are marked `noindex, nofollow`.
+- Admin APIs verify the session cookie again inside every route handler.
+- `GET /api/admin/inquiries` supports `search`, `status`, `guide`, `package`,
+  `source`, `page`, and `pageSize` query parameters. `PATCH
+/api/admin/inquiries` updates an inquiry using `{ "id", "status", "notes" }`;
+  `GET /api/admin/inquiries/export` downloads the matching filtered results as
+  CSV. `GET /api/admin/dashboard` returns inquiry counts for today and this
+  week, grouped by status and guide.
+- `GET` and `POST /api/admin/{packages,guides,members,gallery,faqs,settings,chat-faqs,unanswered-questions}`
+  list and create records. `GET`, `PATCH`, and `DELETE
+/api/admin/{resource}/{id}` read, update, and delete records. Collection
+  requests accept `page` and `pageSize` (maximum 100). All create and update
+  payloads are validated on the server.
+- `POST /api/admin/upload-signature` returns a short-lived signed Cloudinary
+  upload configuration for JPEG, PNG, and WebP files up to 5 MiB. Configure
+  `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and
+  `CLOUDINARY_UPLOAD_PRESET`. The named Cloudinary preset must be signed and
+  enforce a 5 MiB maximum file size and the `jpg`, `png`, and `webp` formats;
+  the endpoint also validates the submitted MIME type and size before signing.
 
 ## Project structure
 
