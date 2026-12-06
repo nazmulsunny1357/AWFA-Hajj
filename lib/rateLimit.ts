@@ -1,6 +1,6 @@
 import net from "node:net";
 import mongoose, { Model, Schema } from "mongoose";
-import { connectToDatabase } from "./db";
+import { connectDb } from "./db";
 
 type RateLimitWindow = {
   key: string;
@@ -45,9 +45,10 @@ export function getClientIp(request: Request): string {
   if (forwardedFor) {
     const candidate = forwardedFor.split(",")[0]?.trim();
     if (candidate) {
-      const ip = candidate.startsWith("[") && candidate.includes("]")
-        ? candidate.slice(1, candidate.indexOf("]"))
-        : candidate;
+      const ip =
+        candidate.startsWith("[") && candidate.includes("]")
+          ? candidate.slice(1, candidate.indexOf("]"))
+          : candidate;
 
       if (net.isIP(ip) !== 0) {
         return ip;
@@ -63,7 +64,7 @@ export async function rateLimit(
   route: string,
   options: RateLimitOptions,
 ): Promise<RateLimitResult> {
-  await connectToDatabase();
+  await connectDb();
 
   const ip = getClientIp(request);
   const now = Date.now();

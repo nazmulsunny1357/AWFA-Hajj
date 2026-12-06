@@ -71,4 +71,19 @@ bcrypt hash is stored.
 | `data/`       | Static and seed data                 |
 | `scripts/`    | Project maintenance scripts          |
 
+## Public API
+
+The public GET endpoints return `{ success: true, data }` responses and use a
+60-second browser/shared-cache lifetime with stale-while-revalidate:
+
+| Endpoint             | Behavior                                                                          |
+| -------------------- | --------------------------------------------------------------------------------- |
+| `/api/packages`      | Active packages ordered by departure; seats left uses confirmed inquiry travelers |
+| `/api/packages/[id]` | One active package, or 404                                                        |
+| `/api/guides`        | Active guides ordered by display order; optionally filter with `?packageId=<id>`  |
+| `/api/members`       | Active members ordered newest first; exposes names only                           |
+| `/api/gallery`       | Active gallery items ordered by display order                                     |
+| `/api/faqs`          | Active FAQs ordered by display order and category                                 |
+| `/api/settings`      | Site settings ordered by key                                                      |
+
 Never commit `.env.local` or other environment files containing secrets.
