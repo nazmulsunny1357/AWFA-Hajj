@@ -23,8 +23,9 @@ ESLint, and Prettier. No product features have been added yet.
    Copy-Item .env.example .env.local
    ```
 
-3. Update `.env.local` with your local MongoDB connection string and a unique
-   `JWT_SECRET`. Generate a secret with:
+3. Update `.env.local` with your MongoDB connection string and required application
+   settings (`JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SITE_URL`, and
+   `NODE_ENV`). Generate a secret with:
 
    ```powershell
    node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
