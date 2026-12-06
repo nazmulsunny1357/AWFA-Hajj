@@ -31,7 +31,6 @@ export type PublicGuide = {
   languages: string[];
   experienceYears: number;
   tripsCount: number;
-  phone: string;
   capacity: number;
 };
 
@@ -83,7 +82,6 @@ type LeanNamedItem = {
   languages: string[];
   experienceYears: number;
   tripsCount: number;
-  phone: string;
   capacity: number;
 };
 
@@ -147,7 +145,6 @@ export async function getActiveGuides(): Promise<PublicGuide[]> {
     languages: item.languages,
     experienceYears: item.experienceYears,
     tripsCount: item.tripsCount,
-    phone: item.phone,
     capacity: item.capacity,
   }));
 }
