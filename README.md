@@ -59,6 +59,10 @@ Set the three `ADMIN_*` values in `.env.local` before running `npm run
 create-admin`. Use a unique password with at least 12 characters; only its
 bcrypt hash is stored.
 
+To receive an email for new inquiries, configure `RESEND_API_KEY`,
+`RESEND_FROM_EMAIL`, and `ADMIN_NOTIFY_EMAIL` in `.env.local`. Inquiry
+submissions are saved even when the notification email cannot be sent.
+
 ## Admin authentication
 
 - `POST /api/admin/login` accepts an email and password and sets a secure,

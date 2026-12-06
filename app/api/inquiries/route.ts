@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { badRequest, ok, serverError, tooMany } from "@/lib/apiResponse";
+import { sendInquiryNotification } from "@/lib/inquiryNotification";
 import { rateLimit } from "@/lib/rateLimit";
 import Guide from "@/models/guide";
 import Inquiry from "@/models/inquiry";
@@ -106,9 +107,13 @@ export async function POST(request: Request) {
       return badRequest("অনুরোধটি প্রক্রিয়া করা যায়নি");
     }
 
+    let packageTitle = "নির্বাচন করা হয়নি";
+    let guideName =
+      input.guidePreference === "any" ? "যেকোনো গাইড" : "নির্বাচন করা হয়নি";
+
     if (input.packageId) {
       const packageRecord = await Package.findById(input.packageId)
-        .select("isActive seatsLeft")
+        .select("isActive seatsLeft title")
         .lean();
 
       if (!packageRecord) {
@@ -129,11 +134,12 @@ export async function POST(request: Request) {
           { status: 409 },
         );
       }
+      packageTitle = packageRecord.title;
     }
 
     if (input.guideId) {
       const guide = await Guide.findById(input.guideId)
-        .select("capacity isActive")
+        .select("capacity isActive name")
         .lean();
 
       if (!guide) {
@@ -148,6 +154,7 @@ export async function POST(request: Request) {
           { status: 409 },
         );
       }
+      guideName = guide.name;
 
       const [guideBookings] = await Inquiry.aggregate<{ travelers: number }>([
         {
@@ -168,6 +175,13 @@ export async function POST(request: Request) {
     }
 
     const inquiry = await Inquiry.create(input);
+    await sendInquiryNotification({
+      name: input.name,
+      phone: input.phone,
+      packageTitle,
+      guideName,
+    });
+
     return ok({ id: inquiry._id.toString() }, 201);
   } catch (error) {
     console.error("Failed to create inquiry", error);

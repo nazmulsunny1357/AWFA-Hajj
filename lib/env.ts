@@ -33,6 +33,10 @@ const envSchema = z.object({
     (value) => (value === "" ? undefined : value),
     z.string().trim().email().optional(),
   ),
+  ADMIN_NOTIFY_EMAIL: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().trim().email().optional(),
+  ),
 });
 
 const parsed = envSchema.safeParse(process.env);
