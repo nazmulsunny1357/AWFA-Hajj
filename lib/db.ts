@@ -39,3 +39,5 @@ export async function connectDb() {
     throw error;
   }
 }
+
+export const connectToDatabase = connectDb;

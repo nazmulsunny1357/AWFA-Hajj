@@ -73,21 +73,33 @@ export async function rateLimit(
 
   await RateLimitWindowModel.init();
 
-  const entry = await RateLimitWindowModel.findOneAndUpdate(
-    { key },
-    {
-      $setOnInsert: {
-        key,
-        ip,
-        route,
-        windowStart,
-        count: 0,
-        expiresAt: new Date(resetAt + 60_000),
+  const updateEntry = () =>
+    RateLimitWindowModel.findOneAndUpdate(
+      { key },
+      {
+        $setOnInsert: {
+          key,
+          ip,
+          route,
+          windowStart,
+          expiresAt: new Date(resetAt + 60_000),
+        },
+        $inc: { count: 1 },
       },
-      $inc: { count: 1 },
-    },
-    { upsert: true, returnDocument: "after", new: true },
-  ).lean();
+      { upsert: true, returnDocument: "after", new: true },
+    ).lean();
+  const entry = await updateEntry().catch((error: unknown) => {
+    if (
+      typeof error !== "object" ||
+      error === null ||
+      !("code" in error) ||
+      error.code !== 11000
+    ) {
+      throw error;
+    }
+
+    return updateEntry();
+  });
 
   const count = entry?.count ?? 1;
 

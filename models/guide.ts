@@ -1,4 +1,4 @@
-import { InferSchemaType, model, models, Schema } from "mongoose";
+import { InferSchemaType, model, models, Schema, type Model } from "mongoose";
 
 const guideSchema = new Schema(
   {
@@ -21,6 +21,8 @@ guideSchema.index({ isActive: 1, order: 1 });
 
 export type Guide = InferSchemaType<typeof guideSchema>;
 
-const GuideModel = models.Guide ?? model("Guide", guideSchema);
+const GuideModel =
+  (models.Guide as Model<Guide> | undefined) ??
+  model<Guide>("Guide", guideSchema);
 
 export default GuideModel;
