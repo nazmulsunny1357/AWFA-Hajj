@@ -79,6 +79,12 @@ submissions are saved even when the notification email cannot be sent.
 - Login attempts are limited to five per IP address per 15-minute window.
 - Unauthenticated requests to `/admin/*` are redirected to `/admin/login`;
   admin pages are marked `noindex, nofollow`.
+- The private admin interface at `/admin` includes inquiry search and filters,
+  status and internal-note updates, phone/WhatsApp actions, CSV export,
+  dashboard totals, and create/edit/delete screens for packages, guides,
+  members, gallery items, FAQs, settings, and chat FAQs. Unanswered chat
+  questions can be turned into active chat FAQs after an administrator enters
+  an answer. `robots.txt` disallows `/admin`; no public navigation points to it.
 - Admin APIs verify the session cookie again inside every route handler.
 - `GET /api/admin/inquiries` supports `search`, `status`, `guide`, `package`,
   `source`, `page`, and `pageSize` query parameters. `PATCH
