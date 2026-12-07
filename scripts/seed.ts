@@ -1,6 +1,8 @@
 import { loadEnvConfig } from "@next/env";
 import mongoose from "mongoose";
+import { chatFaqs } from "../data/chatFaqs";
 import { connectDb } from "../lib/db";
+import ChatFaq from "../models/chat-faq";
 import Guide from "../models/guide";
 import Package from "../models/package";
 
@@ -84,8 +86,16 @@ async function seed() {
       { upsert: true, runValidators: true },
     );
 
+    for (const faq of chatFaqs) {
+      await ChatFaq.findOneAndUpdate(
+        { category: faq.category, question: faq.question },
+        { $set: faq },
+        { upsert: true, runValidators: true, new: true },
+      );
+    }
+
     console.log(
-      "Created or updated five placeholder directors and two sample packages.",
+      "Created or updated sample travel records and verified chat FAQs.",
     );
   } finally {
     await mongoose.disconnect();

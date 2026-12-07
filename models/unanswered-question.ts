@@ -11,6 +11,8 @@ const unansweredQuestionSchema = new Schema(
       default: "new",
     },
     answer: { type: String, default: "" },
+    count: { type: Number, min: 1, default: 1 },
+    lastAskedAt: { type: Date, default: Date.now },
   },
   { timestamps: true },
 );
