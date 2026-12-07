@@ -3,6 +3,7 @@ import ChatFaq from "@/models/chat-faq";
 import Faq from "@/models/faq";
 import GalleryItem from "@/models/gallery-item";
 import Guide from "@/models/guide";
+import Inquiry from "@/models/inquiry";
 import Package from "@/models/package";
 import SiteSetting from "@/models/site-setting";
 
@@ -32,6 +33,7 @@ export type PublicGuide = {
   experienceYears: number;
   tripsCount: number;
   capacity: number;
+  isFull: boolean;
 };
 
 export type PublicGalleryItem = {
@@ -109,9 +111,9 @@ type LeanChatFaq = {
 
 export async function getActivePackages(): Promise<PublicPackage[]> {
   await connectToDatabase();
-  const items = await Package.find({ isActive: true })
+  const items = (await Package.find({ isActive: true })
     .sort({ "dates.departure": 1 })
-    .lean() as LeanPackage[];
+    .lean()) as LeanPackage[];
 
   return items.map((item) => ({
     id: item._id.toString(),
@@ -132,9 +134,24 @@ export async function getActivePackages(): Promise<PublicPackage[]> {
 
 export async function getActiveGuides(): Promise<PublicGuide[]> {
   await connectToDatabase();
-  const items = await Guide.find({ isActive: true })
+  const items = (await Guide.find({ isActive: true })
     .sort({ order: 1, name: 1 })
-    .lean() as LeanNamedItem[];
+    .lean()) as LeanNamedItem[];
+  const bookings = await Inquiry.aggregate<{
+    _id: { toString(): string };
+    travelers: number;
+  }>([
+    {
+      $match: {
+        guideId: { $exists: true, $ne: null },
+        status: { $ne: "cancelled" },
+      },
+    },
+    { $group: { _id: "$guideId", travelers: { $sum: "$travelers" } } },
+  ]);
+  const bookedTravelers = new Map(
+    bookings.map((booking) => [booking._id.toString(), booking.travelers]),
+  );
 
   return items.map((item) => ({
     id: item._id.toString(),
@@ -146,14 +163,15 @@ export async function getActiveGuides(): Promise<PublicGuide[]> {
     experienceYears: item.experienceYears,
     tripsCount: item.tripsCount,
     capacity: item.capacity,
+    isFull: (bookedTravelers.get(item._id.toString()) ?? 0) >= item.capacity,
   }));
 }
 
 export async function getActiveGalleryItems(): Promise<PublicGalleryItem[]> {
   await connectToDatabase();
-  const items = await GalleryItem.find({ isActive: true })
+  const items = (await GalleryItem.find({ isActive: true })
     .sort({ order: 1, createdAt: -1 })
-    .lean() as unknown as LeanGalleryItem[];
+    .lean()) as unknown as LeanGalleryItem[];
 
   return items.map((item) => ({
     id: item._id.toString(),
@@ -166,9 +184,9 @@ export async function getActiveGalleryItems(): Promise<PublicGalleryItem[]> {
 
 export async function getActiveFaqs(): Promise<PublicFaq[]> {
   await connectToDatabase();
-  const items = await Faq.find({ isActive: true })
+  const items = (await Faq.find({ isActive: true })
     .sort({ order: 1, createdAt: 1 })
-    .lean() as unknown as LeanFaq[];
+    .lean()) as unknown as LeanFaq[];
 
   return items.map((item) => ({
     id: item._id.toString(),
@@ -180,9 +198,9 @@ export async function getActiveFaqs(): Promise<PublicFaq[]> {
 
 export async function getActiveChatFaqs(): Promise<PublicChatFaq[]> {
   await connectToDatabase();
-  const items = await ChatFaq.find({ isActive: true })
+  const items = (await ChatFaq.find({ isActive: true })
     .sort({ order: 1 })
-    .lean() as unknown as LeanChatFaq[];
+    .lean()) as unknown as LeanChatFaq[];
 
   return items.map((item) => ({
     id: item._id.toString(),
@@ -197,4 +215,3 @@ export async function getPublicSiteSettings(): Promise<PublicSiteSettings> {
   const items = await SiteSetting.find().lean();
   return Object.fromEntries(items.map((item) => [item.key, item.value]));
 }
-
