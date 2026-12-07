@@ -1,4 +1,5 @@
 import ChatWidget from "@/components/chat-widget";
+import HeroMedia from "@/components/hero-media";
 import InquiryForm, { BookingTrigger } from "@/components/inquiry-form";
 import {
   getActiveFaqs,
@@ -68,9 +69,12 @@ export default async function Home() {
                 প্রশ্নোত্তর
               </a>
             </nav>
-            <BookingTrigger className="rounded-full bg-white px-4 py-2 text-sm font-bold text-emerald-950">
-              যোগাযোগ
-            </BookingTrigger>
+            <a
+              href="tel:+8801732548837"
+              className="rounded-full bg-white px-4 py-2 text-sm font-bold text-emerald-950 hover:bg-emerald-100"
+            >
+              কল করুন
+            </a>
           </div>
         </header>
 
@@ -78,8 +82,8 @@ export default async function Home() {
           id="home"
           className="relative flex min-h-[680px] items-center bg-emerald-950 pt-16 text-white"
         >
-          <div className="absolute inset-0 [background-image:radial-gradient(circle_at_20%_20%,#fef3c7_0,transparent_25%),radial-gradient(circle_at_80%_70%,#6ee7b7_0,transparent_30%)] opacity-20" />
-          <div className="relative mx-auto grid w-full max-w-7xl gap-10 px-5 py-20 lg:grid-cols-[1.15fr_.85fr] lg:px-8">
+          <HeroMedia />
+          <div className="relative z-10 mx-auto grid w-full max-w-7xl gap-10 px-5 py-20 lg:grid-cols-[1.15fr_.85fr] lg:px-8">
             <div className="max-w-3xl">
               <p className="mb-5 inline-flex rounded-full border border-emerald-300/30 bg-emerald-900/60 px-4 py-2 text-sm text-emerald-100">
                 বিশ্বস্ত হজ ও উমরাহ সেবা
@@ -336,9 +340,8 @@ export default async function Home() {
             </p>
           </div>
         </footer>
-
-        <ChatWidget />
       </main>
+      <ChatWidget />
     </InquiryForm>
   );
 }

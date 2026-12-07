@@ -39,6 +39,13 @@ and Prettier. It includes admin authentication and public inquiry submission.
 
    Open [http://localhost:3000](http://localhost:3000).
 
+## Homepage media
+
+Place the homepage media files in `public/`: `tawaf.mp4` for the muted,
+looping hero background, `tawaf-poster.jpg` as its fallback poster, and
+`talbiyah.mp3` for the tap-to-play audio button. The media is skipped when
+reduced motion or Save-Data is enabled; audio pauses when the hero leaves view.
+
 ## Available commands
 
 | Command                | Description                                                              |
