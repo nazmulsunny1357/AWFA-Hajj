@@ -55,13 +55,19 @@ reduced motion or Save-Data is enabled; audio pauses when the hero leaves view.
 | `npm start`            | Serve the production build                                               |
 | `npm run lint`         | Run ESLint                                                               |
 | `npm run typecheck`    | Check TypeScript types                                                   |
-| `npm run seed`         | Add five inactive placeholder directors and two inactive sample packages |
+| `npm run seed`          | Add inactive sample travel records and seed verified chat FAQs |
 | `npm run create-admin` | Create an admin using `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`  |
 | `npm run format`       | Format project files with Prettier                                       |
 | `npm run format:check` | Check formatting without changing files                                  |
 
 The seed data is explicitly marked as sample-only, uses placeholder dates and
 notes, and is inactive so it cannot be presented as verified travel information.
+The rule-based chat FAQ seed uses only the agency's known contact, address, and
+license details; current packages and guides are always loaded from active
+database records. `GET /api/chat/menu` provides category question chips and
+`POST /api/chat/ask` accepts `{ "text": "..." }` (maximum 200 characters).
+Unmatched questions are recorded for review, and chat questions are limited to
+30 per IP per 10-minute window.
 Set the three `ADMIN_*` values in `.env.local` before running `npm run
 create-admin`. Use a unique password with at least 12 characters; only its
 bcrypt hash is stored.
