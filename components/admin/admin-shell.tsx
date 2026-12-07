@@ -45,29 +45,58 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     let active = true;
 
     async function checkSession() {
+      let step = "sending request";
       try {
         const response = await fetch("/api/admin/me", {
+          credentials: "same-origin",
           cache: "no-store",
         });
+        step = "checking HTTP response";
         if (response.status === 401) {
+          if (process.env.NODE_ENV === "development") {
+            console.error("Admin session check failed at:", step, response.status);
+          }
           router.replace("/admin/login");
           return;
         }
+        if (!response.ok) {
+          throw new Error("অ্যাডমিন সেশন যাচাই করা যায়নি। আবার চেষ্টা করুন।");
+        }
+
+        step = "reading response JSON";
         const body: unknown = await response.json();
+        step = "validating success flag";
         if (
-          !response.ok ||
           typeof body !== "object" ||
           body === null ||
-          !("admin" in body) ||
-          !isProfile(body.admin)
+          !("success" in body) ||
+          body.success !== true
         ) {
           throw new Error("অ্যাডমিন সেশন যাচাই করা যায়নি। আবার চেষ্টা করুন।");
         }
+
+        step = "validating response data";
+        if (
+          !("data" in body) ||
+          typeof body.data !== "object" ||
+          body.data === null
+        ) {
+          throw new Error("অ্যাডমিন সেশন যাচাই করা যায়নি। আবার চেষ্টা করুন।");
+        }
+
+        step = "validating admin profile";
+        if (!("admin" in body.data) || !isProfile(body.data.admin)) {
+          throw new Error("অ্যাডমিন সেশন যাচাই করা যায়নি। আবার চেষ্টা করুন।");
+        }
+
         if (active) {
-          setAdmin(body.admin);
+          setAdmin(body.data.admin);
           setStatus("ready");
         }
       } catch (reason) {
+        if (process.env.NODE_ENV === "development") {
+          console.error("Admin session check failed at:", step, reason);
+        }
         if (active) {
           setError(
             reason instanceof Error

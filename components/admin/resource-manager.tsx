@@ -8,6 +8,11 @@ import {
   type FormEvent,
 } from "react";
 import type { AdminResource } from "@/lib/adminResources";
+import {
+  CHAT_FAQ_ACTION_TYPES,
+  CHAT_FAQ_CATEGORIES,
+  type ChatFaqCategory,
+} from "@/lib/chat-faq";
 
 type ResourceItem = Record<string, unknown> & { _id: string };
 type FieldKind =
@@ -169,9 +174,36 @@ const configs: Record<AdminResource, ResourceConfig> = {
     title: "চ্যাট FAQ",
     singular: "চ্যাট FAQ",
     fields: [
+      {
+        key: "category",
+        label: "বিভাগ",
+        kind: "select",
+        options: CHAT_FAQ_CATEGORIES.map((category) => ({
+          value: category,
+          label: category,
+        })),
+      },
       { key: "question", label: "প্রশ্ন", kind: "textarea" },
       { key: "answer", label: "উত্তর", kind: "textarea" },
       { key: "keywords", label: "কীওয়ার্ড (প্রতি লাইনে একটি)", kind: "array" },
+      {
+        key: "actionType",
+        label: "কাজ",
+        kind: "select",
+        options: CHAT_FAQ_ACTION_TYPES.map((actionType) => ({
+          value: actionType,
+          label:
+            actionType === "none"
+              ? "কোনো কাজ নয়"
+              : actionType === "show_packages"
+                ? "প্যাকেজ দেখান"
+                : actionType === "show_guides"
+                  ? "গাইড দেখান"
+                  : actionType === "open_booking"
+                    ? "বুকিং খুলুন"
+                    : "যোগাযোগ দেখান",
+        })),
+      },
       { key: "order", label: "প্রদর্শনের ক্রম", kind: "number" },
       { key: "isActive", label: "সক্রিয়", kind: "boolean" },
     ],
@@ -784,6 +816,8 @@ function FaqComposer({
 }) {
   const question = typeof item.question === "string" ? item.question : "";
   const [answer, setAnswer] = useState("");
+  const [category, setCategory] =
+    useState<ChatFaqCategory>("আমাদের সম্পর্কে");
   const [busy, setBusy] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -796,11 +830,13 @@ function FaqComposer({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          category,
           question,
           answer,
           keywords: [],
           isActive: true,
           order: 0,
+          actionType: "none",
         }),
       });
       const createBody: unknown = await createResponse.json();
@@ -865,6 +901,25 @@ function FaqComposer({
             rows={3}
             className="mt-1.5 w-full rounded-lg border border-stone-300 bg-stone-50 p-3 font-normal"
           />
+        </label>
+        <label className="mt-4 block text-sm font-semibold">
+          বিভাগ
+          <select
+            value={category}
+            onChange={(event) => {
+              const nextCategory = CHAT_FAQ_CATEGORIES.find(
+                (itemCategory) => itemCategory === event.target.value,
+              );
+              if (nextCategory) setCategory(nextCategory);
+            }}
+            className="mt-1.5 w-full rounded-lg border border-stone-300 bg-white p-3 font-normal"
+          >
+            {CHAT_FAQ_CATEGORIES.map((itemCategory) => (
+              <option key={itemCategory} value={itemCategory}>
+                {itemCategory}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="mt-4 block text-sm font-semibold">
           যাচাইকৃত উত্তর
