@@ -526,15 +526,9 @@ export default function InquiryForm({
                           href={whatsappUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="grid h-12 place-items-center rounded-xl bg-emerald-800 font-bold text-white hover:bg-emerald-700"
+                          className="grid h-12 place-items-center rounded-xl bg-emerald-950 font-bold text-white hover:bg-emerald-900"
                         >
                           WhatsApp-এ নিশ্চিত করুন
-                        </a>
-                        <a
-                          href="tel:+8801732548837"
-                          className="grid h-12 place-items-center rounded-xl border border-emerald-900/20 bg-white font-bold text-emerald-950 hover:bg-emerald-50"
-                        >
-                          কল করুন
                         </a>
                       </div>
                     </motion.div>
