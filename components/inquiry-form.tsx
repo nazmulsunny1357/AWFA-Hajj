@@ -17,6 +17,14 @@ type BookingContextValue = {
 
 const BookingContext = createContext<BookingContextValue | null>(null);
 
+export function useBookingSheet() {
+  const context = useContext(BookingContext);
+  if (!context) {
+    throw new Error("useBookingSheet must be used inside InquiryForm");
+  }
+  return context.openBooking;
+}
+
 type InquiryFormProps = {
   packages: PublicPackage[];
   guides: PublicGuide[];
