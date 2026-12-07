@@ -1,6 +1,7 @@
 import ChatWidget from "@/components/chat-widget";
 import HeroMedia from "@/components/hero-media";
 import InquiryForm, { BookingTrigger } from "@/components/inquiry-form";
+import JourneyTimeline from "@/components/journey-timeline";
 import {
   getActiveFaqs,
   getActiveGalleryItems,
@@ -43,7 +44,7 @@ export default async function Home() {
 
   return (
     <InquiryForm packages={packages} guides={guides}>
-      <main className="min-h-screen overflow-hidden bg-[#fbfaf6] text-stone-900">
+      <main className="min-h-screen overflow-clip bg-[#fbfaf6] text-stone-900">
         <header className="fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-emerald-950/95 text-white backdrop-blur">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 lg:px-8">
             <a href="#home" className="font-bold">
@@ -58,6 +59,9 @@ export default async function Home() {
               </a>
               <a href="#services" className="hover:text-emerald-200">
                 সেবাসমূহ
+              </a>
+              <a href="#journey" className="hover:text-emerald-200">
+                হজের ধাপ
               </a>
               <a href="#guides" className="hover:text-emerald-200">
                 গাইড
@@ -152,6 +156,8 @@ export default async function Home() {
             ))}
           </div>
         </section>
+
+        <JourneyTimeline />
 
         <section id="packages" className="bg-emerald-950 py-20 text-white">
           <div className="mx-auto max-w-7xl px-5 lg:px-8">
