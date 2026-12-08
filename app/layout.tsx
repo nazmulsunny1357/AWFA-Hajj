@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Script from "next/script";
 import { Hind_Siliguri, Noto_Serif_Bengali } from "next/font/google";
 import { getSiteUrl } from "@/lib/site-url";
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
     "আফতাবনগর, ঢাকাভিত্তিক আওফা হজ কাফেলার হজ ও উমরাহ যাত্রা-সংক্রান্ত তথ্য।",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   const plausibleDomain = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN;
 
   return (

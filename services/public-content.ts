@@ -118,122 +118,172 @@ type LeanChatFaq = {
   keywords: string[];
 };
 
-export async function getActivePackages(): Promise<PublicPackage[]> {
-  await connectToDatabase();
-  const items = (await Package.find({ isActive: true })
-    .sort({ order: 1, departureDate: 1, "dates.departure": 1 })
-    .lean()) as LeanPackage[];
+async function withFallback<T>(
+  contentType: string,
+  load: () => Promise<T>,
+  fallback: T,
+): Promise<T> {
+  try {
+    return await load();
+  } catch (error) {
+    console.error(`Failed to load public ${contentType}`, error);
+    return fallback;
+  }
+}
 
-  return items.flatMap((item) => {
-    const departure = item.departureDate ?? item.dates?.departure;
-    if (!departure) return [];
-    const hotelDistance =
-      item.hotelDistance ??
-      [item.makkahHotel?.distance, item.madinahHotel?.distance]
-        .filter((distance): distance is string => Boolean(distance))
-        .join(" / ");
-    return [
-      {
+export function getActivePackages(): Promise<PublicPackage[]> {
+  return withFallback(
+    "packages",
+    async () => {
+      await connectToDatabase();
+      const items = (await Package.find({ isActive: true })
+        .sort({ order: 1, departureDate: 1, "dates.departure": 1 })
+        .lean()) as LeanPackage[];
+
+      return items.flatMap((item) => {
+        const departure = item.departureDate ?? item.dates?.departure;
+        if (!departure) return [];
+        const hotelDistance =
+          item.hotelDistance ??
+          [item.makkahHotel?.distance, item.madinahHotel?.distance]
+            .filter((distance): distance is string => Boolean(distance))
+            .join(" / ");
+        return [
+          {
+            id: item._id.toString(),
+            title: item.title,
+            type: item.type,
+            departure: departure.toISOString(),
+            return: (item.dates?.return ?? departure).toISOString(),
+            durationDays: item.durationDays,
+            durationText: item.durationText,
+            hotelDistance: hotelDistance || undefined,
+            flightType: item.flightType,
+            inclusions: item.inclusions,
+            price: item.price,
+            priceNote: item.priceNote,
+            seatsTotal: item.seatsTotal,
+            seatsLeft: item.seatsLeft,
+            guideIds: item.guideIds.map((id) => id.toString()),
+          },
+        ];
+      });
+    },
+    [],
+  );
+}
+
+export function getActiveGuides(): Promise<PublicGuide[]> {
+  return withFallback(
+    "guides",
+    async () => {
+      await connectToDatabase();
+      const items = (await Guide.find({ isActive: true })
+        .sort({ order: 1, name: 1 })
+        .lean()) as LeanNamedItem[];
+      const bookings = await Inquiry.aggregate<{
+        _id: { toString(): string };
+        travelers: number;
+      }>([
+        {
+          $match: {
+            guideId: { $exists: true, $ne: null },
+            status: { $ne: "cancelled" },
+          },
+        },
+        { $group: { _id: "$guideId", travelers: { $sum: "$travelers" } } },
+      ]);
+      const bookedTravelers = new Map(
+        bookings.map((booking) => [booking._id.toString(), booking.travelers]),
+      );
+
+      return items.map((item) => ({
+        id: item._id.toString(),
+        name: item.name,
+        photo: item.photo,
+        role: item.role,
+        bio: item.bio,
+        languages: item.languages,
+        experienceYears: item.experienceYears,
+        tripsCount: item.tripsCount,
+        capacity: item.capacity,
+        isFull:
+          (bookedTravelers.get(item._id.toString()) ?? 0) >= item.capacity,
+      }));
+    },
+    [],
+  );
+}
+
+export function getActiveGalleryItems(): Promise<PublicGalleryItem[]> {
+  return withFallback(
+    "gallery items",
+    async () => {
+      await connectToDatabase();
+      const items = (await GalleryItem.find({ isActive: true })
+        .sort({ order: 1, createdAt: -1 })
+        .lean()) as unknown as LeanGalleryItem[];
+
+      return items.map((item) => ({
         id: item._id.toString(),
         title: item.title,
-        type: item.type,
-        departure: departure.toISOString(),
-        return: (item.dates?.return ?? departure).toISOString(),
-        durationDays: item.durationDays,
-        durationText: item.durationText,
-        hotelDistance: hotelDistance || undefined,
-        flightType: item.flightType,
-        inclusions: item.inclusions,
-        price: item.price,
-        priceNote: item.priceNote,
-        seatsTotal: item.seatsTotal,
-        seatsLeft: item.seatsLeft,
-        guideIds: item.guideIds.map((id) => id.toString()),
-      },
-    ];
-  });
-}
-
-export async function getActiveGuides(): Promise<PublicGuide[]> {
-  await connectToDatabase();
-  const items = (await Guide.find({ isActive: true })
-    .sort({ order: 1, name: 1 })
-    .lean()) as LeanNamedItem[];
-  const bookings = await Inquiry.aggregate<{
-    _id: { toString(): string };
-    travelers: number;
-  }>([
-    {
-      $match: {
-        guideId: { $exists: true, $ne: null },
-        status: { $ne: "cancelled" },
-      },
+        image: item.image,
+        alt: item.alt || item.title || "আওফা হজ্জ কাফেলা গ্যালারি ছবি",
+        category: item.category,
+      }));
     },
-    { $group: { _id: "$guideId", travelers: { $sum: "$travelers" } } },
-  ]);
-  const bookedTravelers = new Map(
-    bookings.map((booking) => [booking._id.toString(), booking.travelers]),
+    [],
   );
-
-  return items.map((item) => ({
-    id: item._id.toString(),
-    name: item.name,
-    photo: item.photo,
-    role: item.role,
-    bio: item.bio,
-    languages: item.languages,
-    experienceYears: item.experienceYears,
-    tripsCount: item.tripsCount,
-    capacity: item.capacity,
-    isFull: (bookedTravelers.get(item._id.toString()) ?? 0) >= item.capacity,
-  }));
 }
 
-export async function getActiveGalleryItems(): Promise<PublicGalleryItem[]> {
-  await connectToDatabase();
-  const items = (await GalleryItem.find({ isActive: true })
-    .sort({ order: 1, createdAt: -1 })
-    .lean()) as unknown as LeanGalleryItem[];
+export function getActiveFaqs(): Promise<PublicFaq[]> {
+  return withFallback(
+    "FAQs",
+    async () => {
+      await connectToDatabase();
+      const items = (await Faq.find({ isActive: true })
+        .sort({ order: 1, createdAt: 1 })
+        .lean()) as unknown as LeanFaq[];
 
-  return items.map((item) => ({
-    id: item._id.toString(),
-    title: item.title,
-    image: item.image,
-    alt: item.alt || item.title || "আওফা হজ্জ কাফেলা গ্যালারি ছবি",
-    category: item.category,
-  }));
+      return items.map((item) => ({
+        id: item._id.toString(),
+        question: item.question,
+        answer: item.answer,
+        category: item.category,
+      }));
+    },
+    [],
+  );
 }
 
-export async function getActiveFaqs(): Promise<PublicFaq[]> {
-  await connectToDatabase();
-  const items = (await Faq.find({ isActive: true })
-    .sort({ order: 1, createdAt: 1 })
-    .lean()) as unknown as LeanFaq[];
+export function getActiveChatFaqs(): Promise<PublicChatFaq[]> {
+  return withFallback(
+    "chat FAQs",
+    async () => {
+      await connectToDatabase();
+      const items = (await ChatFaq.find({ isActive: true })
+        .sort({ order: 1 })
+        .lean()) as unknown as LeanChatFaq[];
 
-  return items.map((item) => ({
-    id: item._id.toString(),
-    question: item.question,
-    answer: item.answer,
-    category: item.category,
-  }));
+      return items.map((item) => ({
+        id: item._id.toString(),
+        question: item.question,
+        answer: item.answer,
+        keywords: item.keywords,
+      }));
+    },
+    [],
+  );
 }
 
-export async function getActiveChatFaqs(): Promise<PublicChatFaq[]> {
-  await connectToDatabase();
-  const items = (await ChatFaq.find({ isActive: true })
-    .sort({ order: 1 })
-    .lean()) as unknown as LeanChatFaq[];
-
-  return items.map((item) => ({
-    id: item._id.toString(),
-    question: item.question,
-    answer: item.answer,
-    keywords: item.keywords,
-  }));
-}
-
-export async function getPublicSiteSettings(): Promise<PublicSiteSettings> {
-  await connectToDatabase();
-  const items = await SiteSetting.find().lean();
-  return Object.fromEntries(items.map((item) => [item.key, item.value]));
+export function getPublicSiteSettings(): Promise<PublicSiteSettings> {
+  return withFallback(
+    "site settings",
+    async () => {
+      await connectToDatabase();
+      const items = await SiteSetting.find().lean();
+      return Object.fromEntries(items.map((item) => [item.key, item.value]));
+    },
+    {},
+  );
 }

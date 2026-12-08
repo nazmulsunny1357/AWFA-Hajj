@@ -6,6 +6,15 @@ const scriptSrc =
     : "script-src 'self' 'unsafe-inline' https://maps.googleapis.com";
 
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+        pathname: "/**",
+      },
+    ],
+  },
   turbopack: {
     rules: {
       "*.css": {
