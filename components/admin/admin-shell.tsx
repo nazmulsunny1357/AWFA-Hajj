@@ -2,21 +2,23 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 type AdminProfile = { name: string; email: string };
 
-const navigation = [
-  { href: "/admin", label: "ড্যাশবোর্ড" },
-  { href: "/admin/inquiries", label: "জিজ্ঞাসা" },
+const primaryNavigation = [
+  { href: "/admin/inquiries", label: "ইনকোয়ারি" },
   { href: "/admin/packages", label: "প্যাকেজ" },
   { href: "/admin/guides", label: "গাইড" },
-  { href: "/admin/members", label: "সদস্য" },
+  { href: "/admin/members", label: "টিম" },
+];
+
+const moreNavigation = [
   { href: "/admin/gallery", label: "গ্যালারি" },
-  { href: "/admin/faqs", label: "সাধারণ FAQ" },
-  { href: "/admin/settings", label: "সেটিংস" },
+  { href: "/admin/faqs", label: "FAQ" },
   { href: "/admin/chat-faqs", label: "চ্যাট FAQ" },
-  { href: "/admin/unanswered-questions", label: "উত্তরহীন প্রশ্ন" },
+  { href: "/admin/unanswered-questions", label: "উত্তর দিতে পারেনি" },
+  { href: "/admin/settings", label: "সেটিংস" },
 ];
 
 function isProfile(value: unknown): value is AdminProfile {
@@ -34,6 +36,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const isLoginPage = pathname === "/admin/login";
+  const [moreOpenPathname, setMoreOpenPathname] = useState<string | null>(null);
+  const moreOpen = moreOpenPathname === pathname;
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
   const [admin, setAdmin] = useState<AdminProfile | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     isLoginPage ? "ready" : "loading",
@@ -54,7 +59,11 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         step = "checking HTTP response";
         if (response.status === 401) {
           if (process.env.NODE_ENV === "development") {
-            console.error("Admin session check failed at:", step, response.status);
+            console.error(
+              "Admin session check failed at:",
+              step,
+              response.status,
+            );
           }
           router.replace("/admin/login");
           return;
@@ -177,18 +186,16 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         aria-label="অ্যাডমিন নেভিগেশন"
         className="border-b border-emerald-950/10 bg-white"
       >
-        <div className="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 py-3 sm:px-6">
-          {navigation.map((item) => {
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-2 sm:px-6">
+          {primaryNavigation.map((item) => {
             const active =
-              item.href === "/admin"
-                ? pathname === item.href
-                : pathname.startsWith(item.href);
+              pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${
+                className={`flex min-h-12 items-center rounded-full px-4 py-3 text-sm font-semibold ${
                   active
                     ? "bg-emerald-900 text-white"
                     : "bg-stone-100 text-stone-700 hover:bg-emerald-50"
@@ -198,6 +205,75 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
+          <div
+            className="relative"
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && moreOpen) {
+                setMoreOpenPathname(null);
+                moreButtonRef.current?.focus();
+              }
+            }}
+          >
+            <button
+              ref={moreButtonRef}
+              type="button"
+              aria-expanded={moreOpen}
+              aria-controls={moreOpen ? "admin-more-menu" : undefined}
+              onClick={() => setMoreOpenPathname(moreOpen ? null : pathname)}
+              className={`flex min-h-12 items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold ${
+                moreNavigation.some(
+                  (item) =>
+                    pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`),
+                )
+                  ? "bg-emerald-900 text-white"
+                  : "bg-stone-100 text-stone-700 hover:bg-emerald-50"
+              }`}
+            >
+              আরও
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 16 16"
+                className={`size-4 transition-transform ${moreOpen ? "rotate-180" : ""}`}
+                fill="none"
+              >
+                <path
+                  d="m3.5 6 4.5 4 4.5-4"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="1.5"
+                />
+              </svg>
+            </button>
+            {moreOpen ? (
+              <div
+                id="admin-more-menu"
+                className="absolute top-full right-0 z-30 mt-2 w-56 rounded-2xl border border-stone-200 bg-white p-2 shadow-lg"
+              >
+                {moreNavigation.map((item) => {
+                  const active =
+                    pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => setMoreOpenPathname(null)}
+                      className={`flex min-h-12 items-center rounded-xl px-3 py-3 text-sm font-semibold ${
+                        active
+                          ? "bg-emerald-900 text-white"
+                          : "text-stone-700 hover:bg-emerald-50"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
         </div>
       </nav>
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">

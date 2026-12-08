@@ -80,12 +80,14 @@ const configs: Record<AdminResource, ResourceConfig> = {
         label: "যাত্রার তারিখ",
         kind: "date",
         required: true,
+        help: "নিশ্চিত যাত্রার তারিখ দিন।",
       },
       {
         key: "seatsTotal",
         label: "মোট আসন",
         kind: "number",
         required: true,
+        help: "এই প্যাকেজে মোট উপলভ্য আসনের সংখ্যা লিখুন।",
       },
       {
         key: "flightType",
@@ -102,6 +104,7 @@ const configs: Record<AdminResource, ResourceConfig> = {
         label: "মূল্য (টাকা)",
         kind: "number",
         optional: true,
+        help: "যাচাইকৃত মূল্য না থাকলে ফাঁকা রাখুন।",
       },
       {
         key: "priceNote",
@@ -115,12 +118,14 @@ const configs: Record<AdminResource, ResourceConfig> = {
         label: "ফেরার তথ্য",
         kind: "textarea",
         optional: true,
+        help: "ফেরার বিষয়ে নিশ্চিত তথ্য থাকলে লিখুন।",
       },
       {
         key: "durationText",
         label: "সময়কাল",
         kind: "text",
         optional: true,
+        help: "যাত্রার মোট সময়কাল উল্লেখ করুন।",
       },
       { key: "airline", label: "বিমান সংস্থা", kind: "text", optional: true },
       {
@@ -128,6 +133,7 @@ const configs: Record<AdminResource, ResourceConfig> = {
         label: "ফ্লাইটের সময়সূচি",
         kind: "textarea",
         optional: true,
+        help: "নিশ্চিত ফ্লাইটের সময় ও বিবরণ লিখুন।",
       },
       {
         key: "makkahHotel.name",
@@ -140,6 +146,7 @@ const configs: Record<AdminResource, ResourceConfig> = {
         label: "মক্কার হোটেলের দূরত্ব",
         kind: "text",
         optional: true,
+        help: "হারাম থেকে যাচাইকৃত দূরত্ব ও একক লিখুন।",
       },
       {
         key: "madinahHotel.name",
@@ -152,6 +159,7 @@ const configs: Record<AdminResource, ResourceConfig> = {
         label: "মদিনার হোটেলের দূরত্ব",
         kind: "text",
         optional: true,
+        help: "মসজিদে নববী থেকে যাচাইকৃত দূরত্ব ও একক লিখুন।",
       },
       {
         key: "mealIncluded",
@@ -160,7 +168,13 @@ const configs: Record<AdminResource, ResourceConfig> = {
         optional: true,
       },
       { key: "muallim", label: "মুয়াল্লিম", kind: "text", optional: true },
-      { key: "luggage", label: "লাগেজ", kind: "text", optional: true },
+      {
+        key: "luggage",
+        label: "লাগেজ",
+        kind: "text",
+        optional: true,
+        help: "অনুমোদিত লাগেজের সীমা লিখুন।",
+      },
       {
         key: "inclusions",
         label: "অন্তর্ভুক্ত সেবা",
@@ -173,12 +187,14 @@ const configs: Record<AdminResource, ResourceConfig> = {
         label: "অন্যান্য অন্তর্ভুক্ত সেবা",
         kind: "text",
         optional: true,
+        help: "তালিকার বাইরে থাকা অন্তর্ভুক্ত সেবার নাম লিখুন।",
       },
       {
         key: "exclusions",
         label: "অন্তর্ভুক্ত নয়",
         kind: "textarea",
         optional: true,
+        help: "প্যাকেজে নেই এমন সেবা বা খরচ স্পষ্ট করুন।",
       },
       { key: "note", label: "বি.দ্র.", kind: "textarea", optional: true },
       {
@@ -186,6 +202,7 @@ const configs: Record<AdminResource, ResourceConfig> = {
         label: "গাইড",
         kind: "checkboxes",
         optional: true,
+        help: "এই প্যাকেজে দায়িত্বে থাকা গাইড নির্বাচন করুন।",
       },
       {
         key: "isActive",
@@ -267,6 +284,7 @@ const configs: Record<AdminResource, ResourceConfig> = {
         label: "ছবির বিকল্প বর্ণনা",
         kind: "text",
         required: true,
+        help: "ছবিতে কী দেখা যাচ্ছে সংক্ষেপে লিখুন।",
       },
       {
         key: "category",
@@ -288,7 +306,13 @@ const configs: Record<AdminResource, ResourceConfig> = {
     fields: [
       { key: "question", label: "প্রশ্ন", kind: "textarea", required: true },
       { key: "answer", label: "উত্তর", kind: "textarea", required: true },
-      { key: "category", label: "বিভাগ", kind: "text", optional: true },
+      {
+        key: "category",
+        label: "বিভাগ",
+        kind: "text",
+        optional: true,
+        help: "প্রশ্নোত্তরটি খুঁজে পেতে সহায়ক বিভাগ লিখুন।",
+      },
       { key: "isActive", label: "সক্রিয়", kind: "boolean", optional: true },
     ],
   },
@@ -296,7 +320,13 @@ const configs: Record<AdminResource, ResourceConfig> = {
     title: "সেটিংস",
     singular: "সেটিং",
     fields: [
-      { key: "key", label: "সেটিং কী", kind: "text", required: true },
+      {
+        key: "key",
+        label: "সেটিং কী",
+        kind: "text",
+        required: true,
+        help: "সেটিংয়ের নির্দিষ্ট কী; অজানা হলে পরিবর্তন করবেন না।",
+      },
       {
         key: "value",
         label: "মান (JSON)",
@@ -327,12 +357,14 @@ const configs: Record<AdminResource, ResourceConfig> = {
         label: "কীওয়ার্ড (প্রতি লাইনে একটি)",
         kind: "array",
         optional: true,
+        help: "ব্যবহারকারীর প্রশ্নে মিলতে পারে এমন শব্দ প্রতি লাইনে লিখুন।",
       },
       {
         key: "actionType",
         label: "কাজ",
         kind: "select",
         optional: true,
+        help: "উত্তর দেখানোর পর চ্যাটে কোন পদক্ষেপ হবে তা বাছুন।",
         options: CHAT_FAQ_ACTION_TYPES.map((actionType) => ({
           value: actionType,
           label:
@@ -376,7 +408,13 @@ const configs: Record<AdminResource, ResourceConfig> = {
           { value: "answered", label: "উত্তর দেওয়া হয়েছে" },
         ],
       },
-      { key: "answer", label: "উত্তর", kind: "textarea", optional: true },
+      {
+        key: "answer",
+        label: "উত্তর",
+        kind: "textarea",
+        optional: true,
+        help: "প্রশ্নটির যাচাইকৃত উত্তর লিখুন।",
+      },
     ],
   },
 };
@@ -1283,6 +1321,20 @@ function FormField({
   const id = `field-${field.key.replaceAll(".", "-")}`;
   const required =
     field.required ?? (!field.optional && field.kind !== "boolean");
+  const descriptionIds = [
+    field.help ? `${id}-help` : "",
+    error ? `${id}-error` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const help = field.help ? (
+    <span
+      id={`${id}-help`}
+      className="mt-1 block text-sm font-normal text-stone-600"
+    >
+      {field.help}
+    </span>
+  ) : null;
   if (field.kind === "boolean") {
     return (
       <label
@@ -1294,9 +1346,13 @@ function FormField({
           type="checkbox"
           checked={value === true}
           onChange={(event) => onChange(event.target.checked)}
+          aria-describedby={descriptionIds || undefined}
           className="size-6 accent-emerald-900"
         />
-        {field.label}
+        <span>
+          {field.label}
+          {help}
+        </span>
       </label>
     );
   }
@@ -1305,7 +1361,10 @@ function FormField({
   if (field.kind === "checkboxes") {
     const selected = Array.isArray(value) ? value : [];
     return (
-      <fieldset className="text-base font-semibold">
+      <fieldset
+        aria-describedby={descriptionIds || undefined}
+        className="text-base font-semibold"
+      >
         <legend>
           {field.label}
           {required ? <span className="ml-1 text-red-600">*</span> : null}
@@ -1337,8 +1396,10 @@ function FormField({
             </p>
           ) : null}
         </div>
+        {help}
         {error ? (
           <span
+            id={`${id}-error`}
             role="alert"
             className="mt-1 block text-sm font-normal text-red-700"
           >
@@ -1370,7 +1431,7 @@ function FormField({
           value={String(value)}
           onChange={(event) => onChange(event.target.value)}
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={descriptionIds || undefined}
           className={`${common} bg-white`}
         >
           <option value="">নির্বাচন করুন</option>
@@ -1389,7 +1450,7 @@ function FormField({
           value={String(value)}
           onChange={(event) => onChange(event.target.value)}
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={descriptionIds || undefined}
           className={`${common} ${field.kind === "json" ? "font-mono" : ""}`}
         />
       ) : (
@@ -1405,15 +1466,11 @@ function FormField({
           value={String(value)}
           onChange={(event) => onChange(event.target.value)}
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={descriptionIds || undefined}
           className={common}
         />
       )}
-      {field.help ? (
-        <span className="mt-1 block text-sm font-normal text-stone-600">
-          {field.help}
-        </span>
-      ) : null}
+      {help}
       {error ? (
         <p
           id={`${id}-error`}
