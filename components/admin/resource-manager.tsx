@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from "react";
 import type { AdminResource } from "@/lib/adminResources";
+import ImageUpload from "@/components/admin/ImageUpload";
 import {
   CHAT_FAQ_ACTION_TYPES,
   CHAT_FAQ_CATEGORIES,
@@ -19,6 +20,7 @@ type ResourceItem = Record<string, unknown> & { _id: string };
 type FieldKind =
   | "text"
   | "textarea"
+  | "image"
   | "number"
   | "boolean"
   | "select"
@@ -198,7 +200,7 @@ const configs: Record<AdminResource, ResourceConfig> = {
     singular: "গাইড",
     fields: [
       { key: "name", label: "নাম", kind: "text" },
-      { key: "photo", label: "ছবির URL", kind: "text", optional: true },
+      { key: "photo", label: "ছবি", kind: "image", optional: true },
       { key: "role", label: "পদবি", kind: "text", required: true },
       { key: "bio", label: "পরিচিতি", kind: "textarea", optional: true },
       {
@@ -242,13 +244,20 @@ const configs: Record<AdminResource, ResourceConfig> = {
     title: "গ্যালারি",
     singular: "ছবি",
     fields: [
-      { key: "title", label: "শিরোনাম", kind: "text", required: true },
-      { key: "image", label: "ছবির URL", kind: "text", required: true },
+      { key: "image", label: "ছবি", kind: "image", required: true },
+      {
+        key: "title",
+        label: "শিরোনাম",
+        kind: "text",
+        optional: true,
+        help: "একাধিক ছবি দিলে এই শিরোনাম সব ছবিতে প্রযোজ্য হবে।",
+      },
       {
         key: "alt",
         label: "ছবির বিকল্প বর্ণনা",
         kind: "text",
-        required: true,
+        optional: true,
+        help: "একাধিক ছবি দিলে এই বর্ণনা সব ছবিতে প্রযোজ্য হবে।",
       },
       {
         key: "category",
@@ -422,6 +431,11 @@ function packageGuideIds(value: unknown): string[] {
 }
 
 function primaryLabel(resource: AdminResource, item: ResourceItem) {
+  if (resource === "gallery") {
+    return typeof item.title === "string" && item.title.trim()
+      ? item.title
+      : "ছবি";
+  }
   const keys: Record<AdminResource, string[]> = {
     packages: ["title"],
     guides: ["name"],
@@ -440,6 +454,13 @@ function primaryLabel(resource: AdminResource, item: ResourceItem) {
 }
 
 function summaryFields(resource: AdminResource, item: ResourceItem) {
+  if (resource === "gallery") {
+    const category = configs.gallery.fields
+      .find((field) => field.key === "category")
+      ?.options?.find((option) => option.value === item.category)?.label;
+    return category ? `বিভাগ: ${category}` : "বিভাগ নির্ধারিত নয়";
+  }
+
   const primaryKeys: Record<AdminResource, string[]> = {
     packages: ["title"],
     guides: ["name"],
@@ -451,7 +472,10 @@ function summaryFields(resource: AdminResource, item: ResourceItem) {
     "unanswered-questions": ["question"],
   };
   return configs[resource].fields
-    .filter((field) => !primaryKeys[resource].includes(field.key))
+    .filter(
+      (field) =>
+        !primaryKeys[resource].includes(field.key) && field.kind !== "image",
+    )
     .map((field) => {
       const value = getPath(item, field.key);
       if (value === undefined || value === null || value === "") return null;
@@ -563,6 +587,10 @@ function payloadFromDraft(
       setPath(result, field.key, Array.isArray(raw) ? raw : []);
       continue;
     }
+    if (field.kind === "image") {
+      if (typeof raw === "string") setPath(result, field.key, raw.trim());
+      continue;
+    }
     if (typeof raw !== "string" || (field.optional && raw.trim() === ""))
       continue;
     let value: unknown = raw.trim();
@@ -610,14 +638,18 @@ function validateDraft(config: ResourceConfig, draft: Draft): FieldErrors {
   const errors: FieldErrors = {};
   for (const field of config.fields) {
     const value = draft[field.key];
+    const hasValue = Array.isArray(value)
+      ? value.length > 0
+      : typeof value === "string" && value.trim() !== "";
     if (
       (field.required ?? (!field.optional && field.kind !== "boolean")) &&
-      (typeof value !== "string" || value.trim() === "")
+      !hasValue
     ) {
       errors[field.key] = `${field.label} দিতে হবে।`;
       continue;
     }
-    if (typeof value !== "string" || value.trim() === "") continue;
+    if (typeof value !== "string") continue;
+    if (value.trim() === "") continue;
     if (field.kind === "number" && !Number.isFinite(Number(value))) {
       errors[field.key] = "সঠিক সংখ্যা লিখুন।";
     } else if (
@@ -699,6 +731,12 @@ export default function ResourceManager({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [guideOptions, setGuideOptions] = useState<FieldOption[]>([]);
   const [faqTarget, setFaqTarget] = useState<ResourceItem | null>(null);
+  const [galleryUploadState, setGalleryUploadState] = useState<
+    "idle" | "uploading" | "failed" | "complete"
+  >("idle");
+  const [createdGalleryUrls, setCreatedGalleryUrls] = useState<Set<string>>(
+    () => new Set(),
+  );
 
   const load = useCallback(async () => {
     setError("");
@@ -807,6 +845,8 @@ export default function ResourceManager({
     setFieldErrors({});
     setError("");
     setNotice("");
+    setGalleryUploadState("idle");
+    setCreatedGalleryUrls(new Set());
   }
 
   function copyPackage(item: ResourceItem) {
@@ -830,6 +870,81 @@ export default function ResourceManager({
     setNotice("");
     try {
       const payload = payloadFromDraft(config, draft, resource);
+      if (resource === "gallery" && !editing) {
+        if (galleryUploadState !== "complete") {
+          throw new Error(
+            galleryUploadState === "failed"
+              ? "ব্যর্থ ছবিগুলো আবার আপলোড করুন।"
+              : "ছবি আপলোড সম্পন্ন হওয়া পর্যন্ত অপেক্ষা করুন।",
+          );
+        }
+        const imageUrls = Array.isArray(draft.image) ? draft.image : [];
+        const title = typeof draft.title === "string" ? draft.title.trim() : "";
+        const alt = typeof draft.alt === "string" ? draft.alt.trim() : "";
+        const category =
+          typeof draft.category === "string" ? draft.category : "general";
+        const lastOrder = items.reduce(
+          (highest, item) =>
+            typeof item.order === "number"
+              ? Math.max(highest, item.order)
+              : highest,
+          -1,
+        );
+        const failedImages: string[] = [];
+        for (const [index, image] of imageUrls.entries()) {
+          if (createdGalleryUrls.has(image)) continue;
+          try {
+            let response: Response;
+            try {
+              response = await fetch(`/api/admin/${resource}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  image,
+                  title,
+                  alt,
+                  category,
+                  isActive: draft.isActive === true,
+                  order: lastOrder + index + 1,
+                }),
+              });
+            } catch {
+              throw new Error("ছবি সংরক্ষণে ইন্টারনেট সংযোগে সমস্যা হয়েছে।");
+            }
+            let body: unknown;
+            try {
+              body = await response.json();
+            } catch {
+              throw new Error("সার্ভার থেকে সঠিক উত্তর পাওয়া যায়নি।");
+            }
+            if (!response.ok) {
+              throw new Error(errorText(body, "ছবি সংরক্ষণ হয়নি।"));
+            }
+            setCreatedGalleryUrls((current) => new Set(current).add(image));
+          } catch (reason) {
+            failedImages.push(
+              reason instanceof Error ? reason.message : "ছবি সংরক্ষণ হয়নি।",
+            );
+          }
+        }
+        if (failedImages.length) {
+          throw new Error(
+            `${failedImages.length.toLocaleString("bn-BD")}টি ছবি সংরক্ষণ হয়নি। ${failedImages[0]} আবার সংরক্ষণ করুন।`,
+          );
+        }
+        setEditing(undefined);
+        setFieldErrors({});
+        setNotice(
+          `${imageUrls.length.toLocaleString("bn-BD")}টি ছবি সংরক্ষণ হয়েছে।`,
+        );
+        await load();
+        return;
+      }
+      if (resource === "gallery" && editing) {
+        payload.title =
+          typeof draft.title === "string" ? draft.title.trim() : "";
+        payload.alt = typeof draft.alt === "string" ? draft.alt.trim() : "";
+      }
       const response = await fetch(
         editing
           ? `/api/admin/${resource}/${editing._id}`
@@ -897,6 +1012,34 @@ export default function ResourceManager({
         reason instanceof Error
           ? reason.message
           : "প্যাকেজের অবস্থা বদলানো যায়নি।",
+      );
+    }
+  }
+
+  async function toggleGalleryActive(item: ResourceItem) {
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/admin/gallery/${item._id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: item.isActive !== true }),
+      });
+      const body: unknown = await response.json();
+      if (!response.ok) {
+        throw new Error(errorText(body, "ছবির দৃশ্যমানতা বদলানো যায়নি।"));
+      }
+      setNotice(
+        item.isActive === true
+          ? "ছবিটি লুকানো হয়েছে।"
+          : "ছবিটি প্রকাশ করা হয়েছে।",
+      );
+      await load();
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "ছবির দৃশ্যমানতা বদলানো যায়নি।",
       );
     }
   }
@@ -983,108 +1126,133 @@ export default function ResourceManager({
         <span className="text-sm text-stone-600">মোট {total}টি</span>
       </div>
 
-      <div className="space-y-3">
+      <div className="grid w-full grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
         {visibleItems.map((item) => {
           const answered = item.status === "answered";
           return (
             <article
               key={item._id}
-              className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5"
+              className="flex min-w-0 flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5"
             >
-              <div className="flex flex-col justify-between gap-3 sm:flex-row">
-                <div className="min-w-0">
-                  <h2 className="font-bold break-words text-emerald-950">
-                    {primaryLabel(resource, item)}
-                  </h2>
-                  {resource === "packages" ? (
-                    <p className="mt-1 text-sm break-words text-stone-600">
-                      {packageDate(item)} · বাকি আসন:{" "}
-                      {packageSeatsLeft(item).toLocaleString("bn-BD")}টি
-                    </p>
-                  ) : (
-                    <p className="mt-1 text-sm break-words text-stone-600">
-                      {summaryFields(resource, item)}
-                    </p>
-                  )}
-                </div>
-                <div className="flex shrink-0 flex-wrap gap-2">
-                  {reorderableResources.has(resource) && !search.trim() ? (
-                    <>
-                      <button
-                        type="button"
-                        aria-label="তালিকায় উপরে নিন"
-                        disabled={visibleItems[0]?._id === item._id}
-                        onClick={() => void moveItem(item, -1)}
-                        className="min-h-12 min-w-12 rounded-lg border border-stone-300 px-3 py-2 text-lg font-bold disabled:opacity-40"
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="তালিকায় নিচে নিন"
-                        disabled={
-                          visibleItems[visibleItems.length - 1]?._id ===
-                          item._id
-                        }
-                        onClick={() => void moveItem(item, 1)}
-                        className="min-h-12 min-w-12 rounded-lg border border-stone-300 px-3 py-2 text-lg font-bold disabled:opacity-40"
-                      >
-                        ↓
-                      </button>
-                    </>
-                  ) : null}
-                  {resource === "packages" ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => void togglePackageActive(item)}
-                        className={`min-h-12 rounded-lg px-4 py-2 text-sm font-bold ${
-                          item.isActive === true
-                            ? "bg-emerald-100 text-emerald-900"
-                            : "bg-stone-100 text-stone-700"
-                        }`}
-                      >
-                        {item.isActive === true ? "চালু" : "বন্ধ"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => copyPackage(item)}
-                        className="min-h-12 rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold"
-                      >
-                        কপি করুন
-                      </button>
-                    </>
-                  ) : null}
-                  {resource === "unanswered-questions" && !answered ? (
+              {resource === "gallery" && typeof item.image === "string" ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={item.image}
+                  alt={
+                    typeof item.alt === "string" && item.alt
+                      ? item.alt
+                      : typeof item.title === "string" && item.title
+                        ? item.title
+                        : "আওফা হজ্জ কাফেলা গ্যালারি ছবি"
+                  }
+                  loading="lazy"
+                  className="aspect-[4/3] w-full rounded-xl object-cover"
+                />
+              ) : null}
+              <div className="min-w-0">
+                <h2 className="font-bold break-words text-emerald-950">
+                  {primaryLabel(resource, item)}
+                </h2>
+                {resource === "packages" ? (
+                  <p className="mt-1 text-sm break-words text-stone-600">
+                    {packageDate(item)} · বাকি আসন:{" "}
+                    {packageSeatsLeft(item).toLocaleString("bn-BD")}টি
+                  </p>
+                ) : (
+                  <p className="mt-1 text-sm break-words text-stone-600">
+                    {summaryFields(resource, item)}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {reorderableResources.has(resource) && !search.trim() ? (
+                  <>
                     <button
                       type="button"
-                      onClick={() => setFaqTarget(item)}
-                      className="min-h-12 rounded-lg bg-amber-100 px-4 py-2 text-sm font-bold text-amber-950 hover:bg-amber-200"
+                      aria-label="উপরে সরান"
+                      disabled={visibleItems[0]?._id === item._id}
+                      onClick={() => void moveItem(item, -1)}
+                      className="min-h-11 rounded-lg border border-stone-300 px-3 py-2 text-lg font-bold disabled:opacity-40"
                     >
-                      FAQ বানান
+                      ↑
                     </button>
-                  ) : null}
+                    <button
+                      type="button"
+                      aria-label="নিচে সরান"
+                      disabled={
+                        visibleItems[visibleItems.length - 1]?._id === item._id
+                      }
+                      onClick={() => void moveItem(item, 1)}
+                      className="min-h-11 rounded-lg border border-stone-300 px-3 py-2 text-lg font-bold disabled:opacity-40"
+                    >
+                      ↓
+                    </button>
+                  </>
+                ) : null}
+                {resource === "gallery" ? (
                   <button
                     type="button"
-                    onClick={() => openForm(item)}
-                    className="min-h-12 rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold"
+                    onClick={() => void toggleGalleryActive(item)}
+                    className={`min-h-11 rounded-lg px-3 py-2 text-sm font-bold ${
+                      item.isActive === true
+                        ? "bg-emerald-100 text-emerald-900"
+                        : "bg-stone-100 text-stone-700"
+                    }`}
                   >
-                    সম্পাদনা
+                    {item.isActive === true ? "দেখা যাচ্ছে" : "লুকানো"}
                   </button>
+                ) : null}
+                {resource === "packages" ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void togglePackageActive(item)}
+                      className={`min-h-11 rounded-lg px-3 py-2 text-sm font-bold ${
+                        item.isActive === true
+                          ? "bg-emerald-100 text-emerald-900"
+                          : "bg-stone-100 text-stone-700"
+                      }`}
+                    >
+                      {item.isActive === true ? "চালু" : "বন্ধ"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => copyPackage(item)}
+                      className="min-h-11 rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold"
+                    >
+                      কপি করুন
+                    </button>
+                  </>
+                ) : null}
+                {resource === "unanswered-questions" && !answered ? (
                   <button
                     type="button"
-                    onClick={() => void remove(item)}
-                    className="min-h-12 rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-800"
+                    onClick={() => setFaqTarget(item)}
+                    className="min-h-11 rounded-lg bg-amber-100 px-3 py-2 text-sm font-bold text-amber-950 hover:bg-amber-200"
                   >
-                    মুছুন
+                    FAQ বানান
                   </button>
-                </div>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => openForm(item)}
+                  className="min-h-11 rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold"
+                >
+                  সম্পাদনা
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void remove(item)}
+                  className="min-h-11 rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-800"
+                >
+                  মুছুন
+                </button>
               </div>
             </article>
           );
         })}
         {!visibleItems.length ? (
-          <p className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
+          <p className="col-span-full rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
             এই পাতায় কোনো তথ্য নেই।
           </p>
         ) : null}
@@ -1115,7 +1283,7 @@ export default function ResourceManager({
         <div className="fixed inset-0 z-50 overflow-y-auto bg-emerald-950/60 p-3 sm:p-6">
           <form
             onSubmit={save}
-            className="mx-auto my-2 max-w-3xl rounded-2xl bg-white p-5 shadow-2xl sm:my-8 sm:p-7"
+            className="mx-auto my-2 max-h-[calc(100dvh-1rem)] max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:my-8 sm:max-h-[calc(100dvh-4rem)] sm:p-7"
           >
             <div className="mb-5 flex items-start justify-between gap-3">
               <div>
@@ -1142,10 +1310,28 @@ export default function ResourceManager({
                     key={field.key}
                     field={field}
                     value={
-                      draft[field.key] ??
-                      (field.kind === "boolean" ? false : "")
+                      field.key === "image" &&
+                      resource === "gallery" &&
+                      !editing
+                        ? Array.isArray(draft.image)
+                          ? draft.image
+                          : []
+                        : (draft[field.key] ??
+                          (field.kind === "boolean" ? false : ""))
                     }
                     error={fieldErrors[field.key]}
+                    multiple={
+                      field.kind === "image" &&
+                      resource === "gallery" &&
+                      !editing
+                    }
+                    onUploadStatusChange={
+                      field.key === "image" &&
+                      resource === "gallery" &&
+                      !editing
+                        ? setGalleryUploadState
+                        : undefined
+                    }
                     options={
                       field.key === "guideIds" ? guideOptions : undefined
                     }
@@ -1183,6 +1369,18 @@ export default function ResourceManager({
                             : "")
                       }
                       error={fieldErrors[field.key]}
+                      multiple={
+                        field.kind === "image" &&
+                        resource === "gallery" &&
+                        !editing
+                      }
+                      onUploadStatusChange={
+                        field.key === "image" &&
+                        resource === "gallery" &&
+                        !editing
+                          ? setGalleryUploadState
+                          : undefined
+                      }
                       options={
                         field.key === "guideIds" ? guideOptions : undefined
                       }
@@ -1237,18 +1435,52 @@ function FormField({
   field,
   value,
   error,
+  multiple = false,
+  onUploadStatusChange,
   options,
   onChange,
 }: {
   field: Field;
   value: string | boolean | string[];
   error?: string;
+  multiple?: boolean;
+  onUploadStatusChange?: (
+    status: "idle" | "uploading" | "failed" | "complete",
+  ) => void;
   options?: FieldOption[];
   onChange: (value: string | boolean | string[]) => void;
 }) {
   const id = `field-${field.key.replaceAll(".", "-")}`;
   const required =
     field.required ?? (!field.optional && field.kind !== "boolean");
+  if (field.kind === "image") {
+    return (
+      <div className="sm:col-span-2">
+        <p className="mb-2 text-base font-semibold">
+          {field.label}
+          {required ? <span className="ml-1 text-red-600">*</span> : null}
+        </p>
+        {multiple ? (
+          <ImageUpload
+            multiple
+            value={Array.isArray(value) ? value : []}
+            onChange={(images) => onChange(images)}
+            onStatusChange={onUploadStatusChange}
+          />
+        ) : (
+          <ImageUpload
+            value={typeof value === "string" ? value : ""}
+            onChange={(image) => onChange(image)}
+          />
+        )}
+        {error ? (
+          <p role="alert" className="mt-1 text-sm font-normal text-red-700">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
   if (field.kind === "boolean") {
     return (
       <label

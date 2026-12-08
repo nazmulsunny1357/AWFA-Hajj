@@ -199,7 +199,7 @@ export async function getActiveGalleryItems(): Promise<PublicGalleryItem[]> {
     id: item._id.toString(),
     title: item.title,
     image: item.image,
-    alt: item.alt,
+    alt: item.alt || item.title || "আওফা হজ্জ কাফেলা গ্যালারি ছবি",
     category: item.category,
   }));
 }
