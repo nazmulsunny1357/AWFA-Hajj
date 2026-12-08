@@ -117,7 +117,7 @@ export default function LandingHeader({ agencyName }: { agencyName: string }) {
             onClick={() => openBooking()}
             className="hidden md:inline-flex"
           >
-            বুক করুন
+            বুকিং অনুরোধ
           </ContactButton>
           <button
             type="button"

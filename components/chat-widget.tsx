@@ -228,6 +228,12 @@ export default function ChatWidget() {
     : [];
 
   useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("awfa:chat-open-change", { detail: open }),
+    );
+  }, [open]);
+
+  useEffect(() => {
     // The widget is rendered only after browser-only state is initialized.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);

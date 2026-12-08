@@ -10,6 +10,7 @@ import Image from "next/image";
 import { useRef } from "react";
 import { BookingTrigger } from "@/components/inquiry-form";
 import { EASE } from "@/components/landing-motion";
+import TalbiyahPlayer from "@/components/talbiyah-player";
 
 function seeded(seed: number) {
   let value = seed;
@@ -47,7 +48,11 @@ const benefits = [
   "নিরাপদ যাত্রা",
 ];
 
-export default function LandingHero() {
+export default function LandingHero({
+  audioAvailable,
+}: {
+  audioAvailable: boolean;
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({
@@ -72,7 +77,7 @@ export default function LandingHero() {
       ref={sectionRef}
       id="home"
       aria-labelledby="hero-title"
-      className="relative isolate flex min-h-[100svh] items-center overflow-hidden bg-night"
+      className="relative isolate flex min-h-[calc(100svh-4.5rem)] items-center overflow-hidden bg-night md:min-h-[calc(100svh-5rem)]"
     >
       <motion.div
         aria-hidden="true"
@@ -131,9 +136,9 @@ export default function LandingHero() {
 
       <motion.div
         style={{ y: contentY, opacity: contentOpacity }}
-        className="mx-auto grid w-full max-w-[1200px] items-center gap-12 px-5 pt-28 pb-16 md:px-8 lg:grid-cols-[1.15fr_0.85fr]"
+        className="mx-auto grid w-full max-w-[1200px] items-center gap-5 px-5 pt-24 pb-8 md:gap-12 md:px-8 md:pt-28 md:pb-16 lg:grid-cols-[1.15fr_0.85fr]"
       >
-        <div className="flex flex-col items-start gap-7">
+        <div className="flex flex-col items-start gap-5 md:gap-7">
           <motion.span
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -151,7 +156,7 @@ export default function LandingHero() {
           </motion.span>
           <h1
             id="hero-title"
-            className="font-serif text-[2.75rem] leading-[1.25] font-bold text-ivory md:text-7xl md:leading-[1.2]"
+            className="font-serif text-[2.25rem] leading-[1.3] font-bold text-ivory sm:text-[2.75rem] md:text-7xl md:leading-[1.2]"
           >
             <span className="block overflow-hidden py-1">
               <motion.span
@@ -190,7 +195,7 @@ export default function LandingHero() {
               ease: EASE,
               delay: reduceMotion ? 0 : 0.7,
             }}
-            className="max-w-2xl text-xl leading-relaxed text-ivory/85 md:text-2xl"
+            className="max-w-2xl text-lg leading-relaxed text-ivory md:text-2xl"
           >
             আস্থাভাজন গাইড, সুসংগঠিত যাত্রা পরিকল্পনা এবং প্রয়োজনীয় সেবায় আমরা পাশে
             আছি।
@@ -205,16 +210,20 @@ export default function LandingHero() {
             }}
             className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row"
           >
+            <BookingTrigger className="shimmer gold-glow flex h-14 items-center justify-center rounded-2xl bg-gold px-7 text-lg font-semibold text-night">
+              বুক করুন
+            </BookingTrigger>
             <a
               href="#packages"
-              className="shimmer gold-glow flex h-14 items-center justify-center rounded-2xl bg-gold px-7 text-lg font-semibold text-night"
+              className="flex h-14 items-center justify-center rounded-2xl border border-gold/70 bg-night/45 px-7 text-lg font-semibold text-ivory transition-colors hover:bg-ivory/10"
             >
               প্যাকেজ দেখুন
             </a>
-            <BookingTrigger className="flex h-14 items-center justify-center rounded-2xl border border-gold/50 bg-night/30 px-7 text-lg font-semibold text-ivory transition-colors hover:bg-ivory/10">
-              জিজ্ঞাসা করুন
-            </BookingTrigger>
           </motion.div>
+          <TalbiyahPlayer
+            heroRef={sectionRef}
+            audioAvailable={audioAvailable}
+          />
         </div>
         <motion.div
           initial={{ opacity: 0, y: 32 }}

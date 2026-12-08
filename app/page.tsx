@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import ChatWidget from "@/components/chat-widget";
 import InquiryForm from "@/components/inquiry-form";
 import LandingHeader from "@/components/landing-header";
@@ -24,6 +26,9 @@ import {
 export const revalidate = 60;
 
 export default async function Home() {
+  const hasTalbiyahAudio = existsSync(
+    join(process.cwd(), "public", "talbiyah.mp3"),
+  );
   const [packages, guides, gallery, faqs, settings] = await Promise.all([
     getActivePackages(),
     getActiveGuides(),
@@ -41,7 +46,7 @@ export default async function Home() {
     <InquiryForm packages={packages} guides={guides}>
       <main className="public-site min-h-screen overflow-clip bg-night font-sans text-ivory">
         <LandingHeader agencyName={agencyName} />
-        <LandingHero />
+        <LandingHero audioAvailable={hasTalbiyahAudio} />
         <TrustMarquee />
         <ServicesSection />
         <PackagesSection packages={packages} />

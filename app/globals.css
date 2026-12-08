@@ -207,6 +207,22 @@
   animation: pulse-dot 1.8s ease-in-out infinite;
 }
 
+.talbiyah-attention {
+  animation: talbiyah-attention 1.5s ease-in-out 4;
+}
+
+@keyframes talbiyah-attention {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.035);
+    opacity: 0.88;
+  }
+}
+
 @keyframes pulse-dot {
   0%,
   100% {
@@ -229,7 +245,8 @@
   .marquee-track,
   .shimmer::after,
   .ken-burns,
-  .pulse-dot {
+  .pulse-dot,
+  .talbiyah-attention {
     animation: none !important;
   }
 

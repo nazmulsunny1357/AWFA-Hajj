@@ -10,7 +10,11 @@ import {
 import Image from "next/image";
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { ContactButton } from "@/components/cta/contact-button";
-import { CONTACT_PHONE, getWhatsAppHref } from "@/components/cta/contact-info";
+import {
+  CONTACT_PHONE,
+  CONTACT_PHONE_HREF,
+  getWhatsAppHref,
+} from "@/components/cta/contact-info";
 import { PhoneIcon, WhatsAppIcon } from "@/components/cta/icons";
 import { BookingTrigger, useBookingSheet } from "@/components/inquiry-form";
 import {
@@ -215,13 +219,16 @@ function PackageCard({ item }: { item: PublicPackage }) {
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-t from-night/80 via-night/10 to-transparent"
         />
-        <span className="absolute start-3 top-3 flex items-center gap-2 rounded-full bg-night/75 px-3 py-1.5 text-sm font-semibold text-ivory">
-          <span className="relative flex size-2.5">
-            <span className="pulse-dot absolute inset-0 rounded-full bg-gold" />
-            <span className="relative size-2.5 rounded-full bg-gold" />
+        {typeof item.seatsLeft === "number" &&
+        Number.isFinite(item.seatsLeft) ? (
+          <span className="absolute start-3 top-3 flex items-center gap-2 rounded-full bg-night/85 px-3 py-1.5 text-sm font-semibold text-ivory">
+            <span className="relative flex size-2.5">
+              <span className="pulse-dot absolute inset-0 rounded-full bg-gold" />
+              <span className="relative size-2.5 rounded-full bg-gold" />
+            </span>
+            বাকি আসন: {item.seatsLeft.toLocaleString("bn-BD")}টি
           </span>
-          বাকি আসন: {item.seatsLeft.toLocaleString("bn-BD")}টি
-        </span>
+        ) : null}
         <span className="absolute end-3 bottom-3 rounded-full border border-gold/50 bg-night/60 px-3 py-1 text-sm text-gold">
           {item.type === "hajj" ? "হজ" : "উমরাহ"}
         </span>
@@ -238,12 +245,14 @@ function PackageCard({ item }: { item: PublicPackage }) {
         <dl className="flex flex-col gap-3 text-base text-ivory/85">
           <div className="flex items-center justify-between gap-3">
             <dt className="text-ivory/65">প্রস্থান</dt>
-            <dd>{formatDate(item.departure)}</dd>
+            <dd className="text-right text-lg font-semibold text-ivory">
+              {formatDate(item.departure)}
+            </dd>
           </div>
           {item.durationText || item.durationDays ? (
             <div className="flex items-center justify-between gap-3">
               <dt className="text-ivory/65">মেয়াদ</dt>
-              <dd>
+              <dd className="text-right text-lg font-semibold text-ivory">
                 {item.durationText ??
                   `${item.durationDays?.toLocaleString("bn-BD")} দিন`}
               </dd>
@@ -251,22 +260,26 @@ function PackageCard({ item }: { item: PublicPackage }) {
           ) : null}
           <div className="flex items-center justify-between gap-3">
             <dt className="text-ivory/65">ফ্লাইট</dt>
-            <dd>{item.flightType === "direct" ? "সরাসরি" : "আন্তঃযোজন"}</dd>
+            <dd className="text-right text-lg font-semibold text-ivory">
+              {item.flightType === "direct" ? "সরাসরি" : "আন্তঃযোজন"}
+            </dd>
           </div>
           {item.hotelDistance ? (
             <div className="flex items-center justify-between gap-3">
               <dt className="text-ivory/65">হোটেল দূরত্ব</dt>
-              <dd>{item.hotelDistance}</dd>
+              <dd className="text-right text-lg font-semibold text-ivory">
+                {item.hotelDistance}
+              </dd>
             </div>
           ) : null}
         </dl>
-        <p className="mt-auto rounded-xl border border-gold/25 bg-night/40 px-4 py-3 text-base leading-relaxed text-ivory/80">
+        <p className="mt-auto rounded-xl border border-gold/30 bg-night/60 px-4 py-3 text-lg leading-relaxed font-semibold text-ivory">
           {item.price !== undefined
             ? `${item.price.toLocaleString("bn-BD")} টাকা`
             : "মূল্য জানতে কল করুন"}
         </p>
         {item.priceNote ? (
-          <p className="text-sm leading-relaxed text-ivory/70">
+          <p className="text-base leading-relaxed text-ivory/85">
             {item.priceNote}
           </p>
         ) : null}
@@ -275,7 +288,7 @@ function PackageCard({ item }: { item: PublicPackage }) {
           disabled={item.seatsLeft < 1}
           className="flex h-14 items-center justify-center rounded-2xl bg-gold text-lg font-semibold text-night transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {item.seatsLeft < 1 ? "পূর্ণ" : "যোগাযোগ করুন"}
+          {item.seatsLeft < 1 ? "পূর্ণ" : "বুক করুন"}
         </BookingTrigger>
       </div>
     </article>
@@ -339,8 +352,8 @@ export function PackagesSection({ packages }: { packages: PublicPackage[] }) {
                 {packages.map((item, index) => (
                   <span
                     key={item.id}
-                    className={`h-2 w-2 rounded-full bg-ivory/30 transition-transform duration-500 ${
-                      index === active ? "scale-x-[3] bg-gold" : ""
+                    className={`size-3 rounded-full bg-ivory/40 transition-transform duration-500 ${
+                      index === active ? "scale-x-[2.5] bg-gold" : ""
                     }`}
                   />
                 ))}
@@ -722,16 +735,27 @@ export function FinalCtaSection() {
         >
           বুকিং অনুরোধ শুরু করুন
         </ContactButton>
-        <ContactButton
-          variant="whatsapp"
-          size="lg"
-          href={getWhatsAppHref()}
-          target="_blank"
-          rel="noopener noreferrer"
-          icon={<WhatsAppIcon className="size-5" />}
-        >
-          WhatsApp-এ কথা বলুন
-        </ContactButton>
+        <div className="flex flex-wrap justify-center gap-3">
+          <ContactButton
+            variant="call"
+            size="lg"
+            href={CONTACT_PHONE_HREF}
+            icon={<PhoneIcon className="size-5" />}
+            aria-label="কল করুন"
+          >
+            কল করুন
+          </ContactButton>
+          <ContactButton
+            variant="whatsapp"
+            size="lg"
+            href={getWhatsAppHref()}
+            target="_blank"
+            rel="noopener noreferrer"
+            icon={<WhatsAppIcon className="size-5" />}
+          >
+            WhatsApp-এ কথা বলুন
+          </ContactButton>
+        </div>
       </Reveal>
     </section>
   );
