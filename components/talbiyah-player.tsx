@@ -1,7 +1,14 @@
 "use client";
 
 import { useBookingSheetOpen } from "@/components/inquiry-form";
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { track } from "@/lib/analytics";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 
 const TALBIYAH_VOLUME = 0.5;
 
@@ -92,6 +99,7 @@ export default function TalbiyahPlayer({
   }, [heroRef]);
 
   const togglePlayback = useCallback(() => {
+    track("talbiyah_toggled");
     setNotice("");
     if (playing) {
       setPlaying(false);
