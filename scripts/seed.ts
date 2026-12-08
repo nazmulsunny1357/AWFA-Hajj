@@ -44,6 +44,7 @@ async function seed() {
         $set: {
           title: "SAMPLE ONLY - Hajj Package",
           type: "hajj",
+          departureDate: new Date("2030-01-01T00:00:00.000Z"),
           dates: {
             departure: new Date("2030-01-01T00:00:00.000Z"),
             return: new Date("2030-01-15T00:00:00.000Z"),
@@ -68,6 +69,7 @@ async function seed() {
         $set: {
           title: "SAMPLE ONLY - Umrah Package",
           type: "umrah",
+          departureDate: new Date("2030-02-01T00:00:00.000Z"),
           dates: {
             departure: new Date("2030-02-01T00:00:00.000Z"),
             return: new Date("2030-02-10T00:00:00.000Z"),

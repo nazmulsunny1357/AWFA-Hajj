@@ -48,11 +48,16 @@ function isPublicPackage(value: unknown): value is PublicPackage {
     (value.type === "hajj" || value.type === "umrah") &&
     typeof value.departure === "string" &&
     typeof value.return === "string" &&
-    typeof value.durationDays === "number" &&
-    typeof value.hotelDistance === "string" &&
+    (value.durationDays === undefined ||
+      typeof value.durationDays === "number") &&
+    (value.durationText === undefined ||
+      typeof value.durationText === "string") &&
+    (value.hotelDistance === undefined ||
+      typeof value.hotelDistance === "string") &&
     (value.flightType === "direct" || value.flightType === "transit") &&
     isStringArray(value.inclusions) &&
-    typeof value.priceNote === "string" &&
+    (value.price === undefined || typeof value.price === "number") &&
+    (value.priceNote === undefined || typeof value.priceNote === "string") &&
     typeof value.seatsTotal === "number" &&
     typeof value.seatsLeft === "number" &&
     isStringArray(value.guideIds)
@@ -129,16 +134,25 @@ function PackageCard({
           <dt>যাত্রা</dt>
           <dd>{formatDate(item.departure)}</dd>
         </div>
-        <div className="flex justify-between gap-2">
-          <dt>সময়কাল</dt>
-          <dd>{item.durationDays} দিন</dd>
-        </div>
+        {item.durationText || item.durationDays ? (
+          <div className="flex justify-between gap-2">
+            <dt>সময়কাল</dt>
+            <dd>{item.durationText ?? `${item.durationDays} দিন`}</dd>
+          </div>
+        ) : null}
         <div className="flex justify-between gap-2">
           <dt>অবশিষ্ট আসন</dt>
           <dd>{item.seatsLeft}</dd>
         </div>
       </dl>
-      <p className="mt-2 text-xs leading-5">{item.priceNote}</p>
+      <p className="mt-2 text-xs leading-5">
+        {item.price !== undefined
+          ? `${item.price.toLocaleString("bn-BD")} টাকা`
+          : "মূল্য জানতে কল করুন"}
+      </p>
+      {item.priceNote ? (
+        <p className="mt-1 text-xs leading-5">{item.priceNote}</p>
+      ) : null}
       <button
         type="button"
         disabled={item.seatsLeft < 1}

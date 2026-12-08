@@ -11,6 +11,7 @@ import type { AdminResource } from "@/lib/adminResources";
 import {
   CHAT_FAQ_ACTION_TYPES,
   CHAT_FAQ_CATEGORIES,
+  normalizeChatText,
   type ChatFaqCategory,
 } from "@/lib/chat-faq";
 
@@ -23,6 +24,7 @@ type FieldKind =
   | "select"
   | "date"
   | "array"
+  | "checkboxes"
   | "json"
   | "id";
 type FieldOption = { value: string; label: string };
@@ -31,60 +33,164 @@ type Field = {
   label: string;
   kind: FieldKind;
   optional?: boolean;
+  required?: boolean;
   options?: FieldOption[];
   help?: string;
 };
 type ResourceConfig = { title: string; singular: string; fields: Field[] };
-type Draft = Record<string, string | boolean>;
+type Draft = Record<string, string | boolean | string[]>;
+type FieldErrors = Record<string, string>;
+const reorderableResources = new Set<AdminResource>([
+  "packages",
+  "guides",
+  "gallery",
+  "faqs",
+  "chat-faqs",
+]);
+
+const inclusionOptions: FieldOption[] = [
+  { value: "ভিসা", label: "ভিসা" },
+  { value: "বিমান টিকিট", label: "বিমান টিকিট" },
+  { value: "হোটেল", label: "হোটেল" },
+  { value: "যাতায়াত", label: "যাতায়াত" },
+  { value: "খাবার", label: "খাবার" },
+  { value: "গাইড সহায়তা", label: "গাইড সহায়তা" },
+];
 
 const configs: Record<AdminResource, ResourceConfig> = {
   packages: {
     title: "প্যাকেজ",
     singular: "প্যাকেজ",
     fields: [
-      { key: "title", label: "প্যাকেজের নাম", kind: "text" },
+      { key: "title", label: "প্যাকেজের নাম", kind: "text", required: true },
       {
         key: "type",
         label: "ধরন",
         kind: "select",
+        required: true,
         options: [
           { value: "hajj", label: "হজ" },
           { value: "umrah", label: "উমরাহ" },
         ],
       },
-      { key: "dates.departure", label: "যাত্রার তারিখ", kind: "date" },
-      { key: "dates.return", label: "ফেরার তারিখ", kind: "date" },
-      { key: "durationDays", label: "সময়কাল (দিন)", kind: "number" },
-      { key: "hotelDistance", label: "হোটেলের দূরত্ব", kind: "text" },
+      {
+        key: "departureDate",
+        label: "যাত্রার তারিখ",
+        kind: "date",
+        required: true,
+      },
+      {
+        key: "seatsTotal",
+        label: "মোট আসন",
+        kind: "number",
+        required: true,
+      },
       {
         key: "flightType",
         label: "ফ্লাইট",
         kind: "select",
+        required: true,
         options: [
           { value: "direct", label: "সরাসরি" },
           { value: "transit", label: "ট্রানজিট" },
         ],
       },
       {
-        key: "inclusions",
-        label: "অন্তর্ভুক্ত সেবা (প্রতি লাইনে একটি)",
-        kind: "array",
+        key: "price",
+        label: "মূল্য (টাকা)",
+        kind: "number",
+        optional: true,
       },
       {
         key: "priceNote",
         label: "মূল্য সংক্রান্ত তথ্য",
         kind: "text",
+        optional: true,
         help: "অনুমান না করে যাচাইকৃত মূল্য বা নোট লিখুন।",
       },
-      { key: "seatsTotal", label: "মোট আসন", kind: "number" },
-      { key: "seatsLeft", label: "অবশিষ্ট আসন", kind: "number" },
+      {
+        key: "returnNote",
+        label: "ফেরার তথ্য",
+        kind: "textarea",
+        optional: true,
+      },
+      {
+        key: "durationText",
+        label: "সময়কাল",
+        kind: "text",
+        optional: true,
+      },
+      { key: "airline", label: "বিমান সংস্থা", kind: "text", optional: true },
+      {
+        key: "flightSchedule",
+        label: "ফ্লাইটের সময়সূচি",
+        kind: "textarea",
+        optional: true,
+      },
+      {
+        key: "makkahHotel.name",
+        label: "মক্কার হোটেল",
+        kind: "text",
+        optional: true,
+      },
+      {
+        key: "makkahHotel.distance",
+        label: "মক্কার হোটেলের দূরত্ব",
+        kind: "text",
+        optional: true,
+      },
+      {
+        key: "madinahHotel.name",
+        label: "মদিনার হোটেল",
+        kind: "text",
+        optional: true,
+      },
+      {
+        key: "madinahHotel.distance",
+        label: "মদিনার হোটেলের দূরত্ব",
+        kind: "text",
+        optional: true,
+      },
+      {
+        key: "mealIncluded",
+        label: "খাবার অন্তর্ভুক্ত",
+        kind: "boolean",
+        optional: true,
+      },
+      { key: "muallim", label: "মুয়াল্লিম", kind: "text", optional: true },
+      { key: "luggage", label: "লাগেজ", kind: "text", optional: true },
+      {
+        key: "inclusions",
+        label: "অন্তর্ভুক্ত সেবা",
+        kind: "checkboxes",
+        optional: true,
+        options: inclusionOptions,
+      },
+      {
+        key: "inclusionsOther",
+        label: "অন্যান্য অন্তর্ভুক্ত সেবা",
+        kind: "text",
+        optional: true,
+      },
+      {
+        key: "exclusions",
+        label: "অন্তর্ভুক্ত নয়",
+        kind: "textarea",
+        optional: true,
+      },
+      { key: "note", label: "বি.দ্র.", kind: "textarea", optional: true },
       {
         key: "guideIds",
-        label: "গাইড আইডি (প্রতি লাইনে একটি)",
-        kind: "array",
-        help: "গাইড ব্যবস্থাপনা থেকে রেকর্ডের আইডি নিন।",
+        label: "গাইড",
+        kind: "checkboxes",
+        optional: true,
       },
-      { key: "isActive", label: "সক্রিয়", kind: "boolean" },
+      {
+        key: "isActive",
+        label: "চালু",
+        kind: "boolean",
+        optional: true,
+      },
     ],
   },
   guides: {
@@ -93,30 +199,37 @@ const configs: Record<AdminResource, ResourceConfig> = {
     fields: [
       { key: "name", label: "নাম", kind: "text" },
       { key: "photo", label: "ছবির URL", kind: "text", optional: true },
-      { key: "role", label: "পদবি", kind: "text" },
-      { key: "bio", label: "পরিচিতি", kind: "textarea" },
-      { key: "languages", label: "ভাষা (প্রতি লাইনে একটি)", kind: "array" },
-      { key: "experienceYears", label: "অভিজ্ঞতা (বছর)", kind: "number" },
-      { key: "tripsCount", label: "সফরের সংখ্যা", kind: "number" },
+      { key: "role", label: "পদবি", kind: "text", required: true },
+      { key: "bio", label: "পরিচিতি", kind: "textarea", optional: true },
+      {
+        key: "languages",
+        label: "ভাষা (প্রতি লাইনে একটি)",
+        kind: "array",
+        optional: true,
+      },
+      {
+        key: "experienceYears",
+        label: "অভিজ্ঞতা (বছর)",
+        kind: "number",
+        optional: true,
+      },
       { key: "phone", label: "ফোন", kind: "text", optional: true },
-      { key: "capacity", label: "সক্ষমতা", kind: "number" },
-      { key: "order", label: "প্রদর্শনের ক্রম", kind: "number" },
-      { key: "isActive", label: "সক্রিয়", kind: "boolean" },
+      { key: "capacity", label: "সক্ষমতা", kind: "number", optional: true },
+      { key: "isActive", label: "সক্রিয়", kind: "boolean", optional: true },
     ],
   },
   members: {
     title: "সদস্য",
     singular: "সদস্য",
     fields: [
-      { key: "name", label: "নাম", kind: "text" },
-      { key: "phone", label: "ফোন", kind: "text" },
+      { key: "name", label: "নাম", kind: "text", required: true },
+      { key: "phone", label: "ফোন", kind: "text", required: true },
       { key: "email", label: "ইমেইল", kind: "text", optional: true },
-      { key: "packageId", label: "প্যাকেজ আইডি", kind: "id", optional: true },
-      { key: "inquiryId", label: "জিজ্ঞাসার আইডি", kind: "id", optional: true },
       {
         key: "status",
         label: "অবস্থা",
         kind: "select",
+        optional: true,
         options: [
           { value: "active", label: "সক্রিয়" },
           { value: "completed", label: "সম্পন্ন" },
@@ -129,32 +242,36 @@ const configs: Record<AdminResource, ResourceConfig> = {
     title: "গ্যালারি",
     singular: "ছবি",
     fields: [
-      { key: "title", label: "শিরোনাম", kind: "text" },
-      { key: "image", label: "ছবির URL", kind: "text" },
-      { key: "alt", label: "ছবির বিকল্প বর্ণনা", kind: "text" },
+      { key: "title", label: "শিরোনাম", kind: "text", required: true },
+      { key: "image", label: "ছবির URL", kind: "text", required: true },
+      {
+        key: "alt",
+        label: "ছবির বিকল্প বর্ণনা",
+        kind: "text",
+        required: true,
+      },
       {
         key: "category",
         label: "বিভাগ",
         kind: "select",
+        optional: true,
         options: [
           { value: "hajj", label: "হজ" },
           { value: "umrah", label: "উমরাহ" },
           { value: "general", label: "সাধারণ" },
         ],
       },
-      { key: "order", label: "প্রদর্শনের ক্রম", kind: "number" },
-      { key: "isActive", label: "সক্রিয়", kind: "boolean" },
+      { key: "isActive", label: "সক্রিয়", kind: "boolean", optional: true },
     ],
   },
   faqs: {
     title: "সাধারণ FAQ",
     singular: "প্রশ্নোত্তর",
     fields: [
-      { key: "question", label: "প্রশ্ন", kind: "textarea" },
-      { key: "answer", label: "উত্তর", kind: "textarea" },
-      { key: "category", label: "বিভাগ", kind: "text" },
-      { key: "order", label: "প্রদর্শনের ক্রম", kind: "number" },
-      { key: "isActive", label: "সক্রিয়", kind: "boolean" },
+      { key: "question", label: "প্রশ্ন", kind: "textarea", required: true },
+      { key: "answer", label: "উত্তর", kind: "textarea", required: true },
+      { key: "category", label: "বিভাগ", kind: "text", optional: true },
+      { key: "isActive", label: "সক্রিয়", kind: "boolean", optional: true },
     ],
   },
   settings: {
@@ -178,18 +295,25 @@ const configs: Record<AdminResource, ResourceConfig> = {
         key: "category",
         label: "বিভাগ",
         kind: "select",
+        required: true,
         options: CHAT_FAQ_CATEGORIES.map((category) => ({
           value: category,
           label: category,
         })),
       },
-      { key: "question", label: "প্রশ্ন", kind: "textarea" },
-      { key: "answer", label: "উত্তর", kind: "textarea" },
-      { key: "keywords", label: "কীওয়ার্ড (প্রতি লাইনে একটি)", kind: "array" },
+      { key: "question", label: "প্রশ্ন", kind: "textarea", required: true },
+      { key: "answer", label: "উত্তর", kind: "textarea", required: true },
+      {
+        key: "keywords",
+        label: "কীওয়ার্ড (প্রতি লাইনে একটি)",
+        kind: "array",
+        optional: true,
+      },
       {
         key: "actionType",
         label: "কাজ",
         kind: "select",
+        optional: true,
         options: CHAT_FAQ_ACTION_TYPES.map((actionType) => ({
           value: actionType,
           label:
@@ -204,20 +328,19 @@ const configs: Record<AdminResource, ResourceConfig> = {
                     : "যোগাযোগ দেখান",
         })),
       },
-      { key: "order", label: "প্রদর্শনের ক্রম", kind: "number" },
-      { key: "isActive", label: "সক্রিয়", kind: "boolean" },
+      { key: "isActive", label: "সক্রিয়", kind: "boolean", optional: true },
     ],
   },
   "unanswered-questions": {
     title: "উত্তরহীন প্রশ্ন",
     singular: "প্রশ্ন",
     fields: [
-      { key: "question", label: "প্রশ্ন", kind: "textarea" },
-      { key: "normalizedQuestion", label: "পরিমার্জিত প্রশ্ন", kind: "textarea" },
+      { key: "question", label: "প্রশ্ন", kind: "textarea", required: true },
       {
         key: "source",
         label: "উৎস",
         kind: "select",
+        optional: true,
         options: [
           { value: "chat", label: "চ্যাট" },
           { value: "web", label: "ওয়েব" },
@@ -227,13 +350,14 @@ const configs: Record<AdminResource, ResourceConfig> = {
         key: "status",
         label: "অবস্থা",
         kind: "select",
+        optional: true,
         options: [
           { value: "new", label: "নতুন" },
           { value: "reviewed", label: "পর্যালোচিত" },
           { value: "answered", label: "উত্তর দেওয়া হয়েছে" },
         ],
       },
-      { key: "answer", label: "উত্তর", kind: "textarea" },
+      { key: "answer", label: "উত্তর", kind: "textarea", optional: true },
     ],
   },
 };
@@ -279,6 +403,22 @@ function displayValue(value: unknown): string {
     return JSON.stringify(value);
   }
   return "—";
+}
+
+function dateForField(item: ResourceItem, key: string): unknown {
+  if (key === "departureDate") {
+    return item.departureDate ?? getPath(item, "dates.departure");
+  }
+  return getPath(item, key);
+}
+
+function packageGuideIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    if (typeof entry === "string") return [entry];
+    if (isRecord(entry) && typeof entry._id === "string") return [entry._id];
+    return [];
+  });
 }
 
 function primaryLabel(resource: AdminResource, item: ResourceItem) {
@@ -337,8 +477,51 @@ function summaryFields(resource: AdminResource, item: ResourceItem) {
 function draftFromItem(config: ResourceConfig, item?: ResourceItem): Draft {
   return Object.fromEntries(
     config.fields.map((field) => {
-      const value = item ? getPath(item, field.key) : undefined;
-      if (field.kind === "boolean") return [field.key, value === true];
+      const inclusions = Array.isArray(item?.inclusions)
+        ? item.inclusions.filter(
+            (entry): entry is string => typeof entry === "string",
+          )
+        : [];
+      const value = item
+        ? field.key === "guideIds"
+          ? packageGuideIds(item.guideIds)
+          : field.key === "inclusionsOther"
+            ? inclusions
+                .filter(
+                  (entry) =>
+                    !inclusionOptions.some((option) => option.value === entry),
+                )
+                .join(", ")
+            : field.key === "inclusions"
+              ? inclusions.filter((entry) =>
+                  inclusionOptions.some((option) => option.value === entry),
+                )
+              : dateForField(item, field.key)
+        : undefined;
+      if (field.kind === "boolean") {
+        return [
+          field.key,
+          value === undefined
+            ? field.key === "isActive" && config.title === "প্যাকেজ"
+            : value === true,
+        ];
+      }
+      if (field.kind === "checkboxes") {
+        return [
+          field.key,
+          Array.isArray(value)
+            ? value.map(displayValue)
+            : field.key === "inclusions"
+              ? inclusionOptions.map((option) => option.value)
+              : [],
+        ];
+      }
+      if (value === undefined && field.key === "flightType") {
+        return [field.key, "transit"];
+      }
+      if (value === undefined && field.key === "inclusionsOther") {
+        return [field.key, ""];
+      }
       if (field.kind === "array") {
         return [
           field.key,
@@ -363,12 +546,21 @@ function draftFromItem(config: ResourceConfig, item?: ResourceItem): Draft {
   );
 }
 
-function payloadFromDraft(config: ResourceConfig, draft: Draft) {
+function payloadFromDraft(
+  config: ResourceConfig,
+  draft: Draft,
+  resource: AdminResource,
+): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   for (const field of config.fields) {
+    if (field.key === "inclusionsOther") continue;
     const raw = draft[field.key];
     if (field.kind === "boolean") {
       setPath(result, field.key, raw === true);
+      continue;
+    }
+    if (field.kind === "checkboxes") {
+      setPath(result, field.key, Array.isArray(raw) ? raw : []);
       continue;
     }
     if (typeof raw !== "string" || (field.optional && raw.trim() === ""))
@@ -398,7 +590,94 @@ function payloadFromDraft(config: ResourceConfig, draft: Draft) {
     }
     setPath(result, field.key, value);
   }
+  if (
+    typeof draft.inclusionsOther === "string" &&
+    draft.inclusionsOther.trim()
+  ) {
+    const current = Array.isArray(result.inclusions) ? result.inclusions : [];
+    result.inclusions = [...current, draft.inclusionsOther.trim()];
+  }
+  if (
+    resource === "unanswered-questions" &&
+    typeof result.question === "string"
+  ) {
+    result.normalizedQuestion = normalizeChatText(result.question);
+  }
   return result;
+}
+
+function validateDraft(config: ResourceConfig, draft: Draft): FieldErrors {
+  const errors: FieldErrors = {};
+  for (const field of config.fields) {
+    const value = draft[field.key];
+    if (
+      (field.required ?? (!field.optional && field.kind !== "boolean")) &&
+      (typeof value !== "string" || value.trim() === "")
+    ) {
+      errors[field.key] = `${field.label} দিতে হবে।`;
+      continue;
+    }
+    if (typeof value !== "string" || value.trim() === "") continue;
+    if (field.kind === "number" && !Number.isFinite(Number(value))) {
+      errors[field.key] = "সঠিক সংখ্যা লিখুন।";
+    } else if (
+      field.kind === "number" &&
+      ((field.key === "seatsTotal" &&
+        (!Number.isInteger(Number(value)) || Number(value) < 0)) ||
+        (field.key === "price" && Number(value) < 0))
+    ) {
+      errors[field.key] =
+        field.key === "price"
+          ? "মূল্য শূন্যের কম হতে পারবে না।"
+          : "শূন্য বা তার বেশি পূর্ণসংখ্যা লিখুন।";
+    } else if (
+      field.kind === "date" &&
+      Number.isNaN(new Date(value).getTime())
+    ) {
+      errors[field.key] = "সঠিক তারিখ নির্বাচন করুন।";
+    } else if (field.kind === "json") {
+      try {
+        JSON.parse(value);
+      } catch {
+        errors[field.key] = "বৈধ JSON লিখুন।";
+      }
+    } else if (
+      field.key === "email" &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+    ) {
+      errors[field.key] = "সঠিক ইমেইল লিখুন।";
+    }
+  }
+  return errors;
+}
+
+function packageDate(item: ResourceItem): string {
+  const raw = item.departureDate ?? getPath(item, "dates.departure");
+  if (typeof raw !== "string" && !(raw instanceof Date)) return "তারিখ নেই";
+  const date = new Date(raw);
+  return Number.isNaN(date.getTime())
+    ? "তারিখ নেই"
+    : new Intl.DateTimeFormat("bn-BD", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }).format(date);
+}
+
+function packageDateValue(item: ResourceItem): number {
+  const raw = item.departureDate ?? getPath(item, "dates.departure");
+  if (typeof raw !== "string" && !(raw instanceof Date))
+    return Number.MAX_SAFE_INTEGER;
+  const timestamp = new Date(raw).getTime();
+  return Number.isNaN(timestamp) ? Number.MAX_SAFE_INTEGER : timestamp;
+}
+
+function packageSeatsLeft(item: ResourceItem): number {
+  return typeof item.seatsLeft === "number"
+    ? item.seatsLeft
+    : typeof item.seatsTotal === "number"
+      ? item.seatsTotal
+      : 0;
 }
 
 export default function ResourceManager({
@@ -417,6 +696,8 @@ export default function ResourceManager({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [guideOptions, setGuideOptions] = useState<FieldOption[]>([]);
   const [faqTarget, setFaqTarget] = useState<ResourceItem | null>(null);
 
   const load = useCallback(async () => {
@@ -432,23 +713,24 @@ export default function ResourceManager({
       if (!response.ok || !isRecord(body)) {
         throw new Error(errorText(body, "তথ্য আনা যায়নি।"));
       }
+      const data = isRecord(body.data) ? body.data : body;
       if (
-        !Array.isArray(body.items) ||
-        typeof body.pages !== "number" ||
-        typeof body.total !== "number"
+        !Array.isArray(data.items) ||
+        typeof data.pages !== "number" ||
+        typeof data.total !== "number"
       ) {
         throw new Error("সার্ভার থেকে সঠিক তথ্য পাওয়া যায়নি।");
       }
-      const records = body.items.filter(
+      const records = data.items.filter(
         (item): item is ResourceItem =>
           isRecord(item) && typeof item._id === "string",
       );
-      if (records.length !== body.items.length) {
+      if (records.length !== data.items.length) {
         throw new Error("সার্ভার থেকে সঠিক তথ্য পাওয়া যায়নি।");
       }
       setItems(records);
-      setPages(Math.max(body.pages, 1));
-      setTotal(body.total);
+      setPages(Math.max(data.pages, 1));
+      setTotal(data.total);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "তথ্য আনা যায়নি।");
     }
@@ -459,28 +741,95 @@ export default function ResourceManager({
     return () => window.clearTimeout(timer);
   }, [load]);
 
+  useEffect(() => {
+    if (resource !== "packages") return;
+    let active = true;
+    void fetch("/api/admin/guides?page=1&pageSize=100", {
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        const body: unknown = await response.json();
+        if (!response.ok || !isRecord(body)) {
+          throw new Error(errorText(body, "গাইডের তালিকা আনা যায়নি।"));
+        }
+        const data = isRecord(body.data) ? body.data : body;
+        if (!Array.isArray(data.items)) {
+          throw new Error("গাইডের তালিকা সঠিক নয়।");
+        }
+        const options = data.items
+          .filter(
+            (item): item is ResourceItem =>
+              isRecord(item) &&
+              typeof item._id === "string" &&
+              item.isActive === true &&
+              typeof item.name === "string",
+          )
+          .map((item) => ({ value: item._id, label: item.name as string }));
+        if (active) setGuideOptions(options);
+      })
+      .catch((reason: unknown) => {
+        if (active) {
+          setError(
+            reason instanceof Error
+              ? reason.message
+              : "গাইডের তালিকা আনা যায়নি।",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [resource]);
+
   const visibleItems = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase();
-    if (!needle) return items;
-    return items.filter((item) =>
-      JSON.stringify(item).toLocaleLowerCase().includes(needle),
-    );
-  }, [items, search]);
+    const filtered = !needle
+      ? items
+      : items.filter((item) =>
+          JSON.stringify(item).toLocaleLowerCase().includes(needle),
+        );
+    if (!reorderableResources.has(resource)) return filtered;
+    return [...filtered].sort((first, second) => {
+      const firstOrder = typeof first.order === "number" ? first.order : 0;
+      const secondOrder = typeof second.order === "number" ? second.order : 0;
+      return (
+        firstOrder - secondOrder ||
+        (resource === "packages"
+          ? packageDateValue(first) - packageDateValue(second)
+          : 0)
+      );
+    });
+  }, [items, resource, search]);
 
   function openForm(item?: ResourceItem) {
     setEditing(item ?? null);
     setDraft(draftFromItem(config, item));
+    setFieldErrors({});
+    setError("");
+    setNotice("");
+  }
+
+  function copyPackage(item: ResourceItem) {
+    const copied = draftFromItem(config, item);
+    copied.title = `${String(copied.title || item.title)} (কপি)`;
+    copied.isActive = true;
+    setEditing(null);
+    setDraft(copied);
+    setFieldErrors({});
     setError("");
     setNotice("");
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const validationErrors = validateDraft(config, draft);
+    setFieldErrors(validationErrors);
+    if (Object.keys(validationErrors).length) return;
     setSaving(true);
     setError("");
     setNotice("");
     try {
-      const payload = payloadFromDraft(config, draft);
+      const payload = payloadFromDraft(config, draft, resource);
       const response = await fetch(
         editing
           ? `/api/admin/${resource}/${editing._id}`
@@ -494,6 +843,7 @@ export default function ResourceManager({
       const body: unknown = await response.json();
       if (!response.ok) throw new Error(errorText(body, "তথ্য সংরক্ষণ হয়নি।"));
       setEditing(undefined);
+      setFieldErrors({});
       setNotice(`${config.singular} সংরক্ষণ হয়েছে।`);
       await load();
     } catch (reason) {
@@ -523,6 +873,66 @@ export default function ResourceManager({
     }
   }
 
+  async function togglePackageActive(item: ResourceItem) {
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/admin/packages/${item._id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: item.isActive !== true }),
+      });
+      const body: unknown = await response.json();
+      if (!response.ok) {
+        throw new Error(errorText(body, "প্যাকেজের অবস্থা বদলানো যায়নি।"));
+      }
+      setNotice(
+        item.isActive === true
+          ? "প্যাকেজ বন্ধ করা হয়েছে।"
+          : "প্যাকেজ চালু করা হয়েছে।",
+      );
+      await load();
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "প্যাকেজের অবস্থা বদলানো যায়নি।",
+      );
+    }
+  }
+
+  async function moveItem(item: ResourceItem, direction: -1 | 1) {
+    if (search.trim()) return;
+    const from = visibleItems.findIndex((entry) => entry._id === item._id);
+    const to = from + direction;
+    if (from < 0 || to < 0 || to >= visibleItems.length) return;
+    const reordered = [...visibleItems];
+    [reordered[from], reordered[to]] = [reordered[to], reordered[from]];
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/reorder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          resource,
+          ids: reordered.map((entry) => entry._id),
+          offset: (page - 1) * 100,
+        }),
+      });
+      const body: unknown = await response.json();
+      if (!response.ok) {
+        throw new Error(errorText(body, "প্যাকেজের ক্রম বদলানো যায়নি।"));
+      }
+      setNotice("প্যাকেজের ক্রম বদলানো হয়েছে।");
+      await load();
+    } catch (reason) {
+      setError(
+        reason instanceof Error ? reason.message : "প্যাকেজের ক্রম বদলানো যায়নি।",
+      );
+    }
+  }
+
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -535,7 +945,7 @@ export default function ResourceManager({
         <button
           type="button"
           onClick={() => openForm()}
-          className="rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-bold text-white"
+          className="min-h-12 rounded-xl bg-emerald-900 px-5 py-3 text-base font-bold text-white"
         >
           + নতুন {config.singular}
         </button>
@@ -551,7 +961,7 @@ export default function ResourceManager({
       {notice ? (
         <p
           role="status"
-          className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800"
+          className="fixed top-4 right-4 z-[70] rounded-xl bg-emerald-900 px-5 py-3 text-base font-semibold text-white shadow-xl"
         >
           {notice}
         </p>
@@ -567,7 +977,7 @@ export default function ResourceManager({
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            className="mt-1.5 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 font-normal"
+            className="mt-1.5 min-h-12 w-full rounded-lg border border-stone-300 bg-white px-3 py-3 font-normal"
           />
         </label>
         <span className="text-sm text-stone-600">মোট {total}টি</span>
@@ -586,16 +996,70 @@ export default function ResourceManager({
                   <h2 className="font-bold break-words text-emerald-950">
                     {primaryLabel(resource, item)}
                   </h2>
-                  <p className="mt-1 text-sm break-words text-stone-600">
-                    {summaryFields(resource, item)}
-                  </p>
+                  {resource === "packages" ? (
+                    <p className="mt-1 text-sm break-words text-stone-600">
+                      {packageDate(item)} · বাকি আসন:{" "}
+                      {packageSeatsLeft(item).toLocaleString("bn-BD")}টি
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-sm break-words text-stone-600">
+                      {summaryFields(resource, item)}
+                    </p>
+                  )}
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
+                  {reorderableResources.has(resource) && !search.trim() ? (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="তালিকায় উপরে নিন"
+                        disabled={visibleItems[0]?._id === item._id}
+                        onClick={() => void moveItem(item, -1)}
+                        className="min-h-12 min-w-12 rounded-lg border border-stone-300 px-3 py-2 text-lg font-bold disabled:opacity-40"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="তালিকায় নিচে নিন"
+                        disabled={
+                          visibleItems[visibleItems.length - 1]?._id ===
+                          item._id
+                        }
+                        onClick={() => void moveItem(item, 1)}
+                        className="min-h-12 min-w-12 rounded-lg border border-stone-300 px-3 py-2 text-lg font-bold disabled:opacity-40"
+                      >
+                        ↓
+                      </button>
+                    </>
+                  ) : null}
+                  {resource === "packages" ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void togglePackageActive(item)}
+                        className={`min-h-12 rounded-lg px-4 py-2 text-sm font-bold ${
+                          item.isActive === true
+                            ? "bg-emerald-100 text-emerald-900"
+                            : "bg-stone-100 text-stone-700"
+                        }`}
+                      >
+                        {item.isActive === true ? "চালু" : "বন্ধ"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => copyPackage(item)}
+                        className="min-h-12 rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold"
+                      >
+                        কপি করুন
+                      </button>
+                    </>
+                  ) : null}
                   {resource === "unanswered-questions" && !answered ? (
                     <button
                       type="button"
                       onClick={() => setFaqTarget(item)}
-                      className="rounded-lg bg-amber-100 px-3 py-2 text-sm font-bold text-amber-950 hover:bg-amber-200"
+                      className="min-h-12 rounded-lg bg-amber-100 px-4 py-2 text-sm font-bold text-amber-950 hover:bg-amber-200"
                     >
                       FAQ বানান
                     </button>
@@ -603,14 +1067,14 @@ export default function ResourceManager({
                   <button
                     type="button"
                     onClick={() => openForm(item)}
-                    className="rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold"
+                    className="min-h-12 rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold"
                   >
                     সম্পাদনা
                   </button>
                   <button
                     type="button"
                     onClick={() => void remove(item)}
-                    className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-800"
+                    className="min-h-12 rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-800"
                   >
                     মুছুন
                   </button>
@@ -671,19 +1135,72 @@ export default function ResourceManager({
               </button>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              {config.fields.map((field) => (
-                <FormField
-                  key={field.key}
-                  field={field}
-                  value={
-                    draft[field.key] ?? (field.kind === "boolean" ? false : "")
-                  }
-                  onChange={(value) =>
-                    setDraft((current) => ({ ...current, [field.key]: value }))
-                  }
-                />
-              ))}
+              {config.fields
+                .filter((field) => !field.optional)
+                .map((field) => (
+                  <FormField
+                    key={field.key}
+                    field={field}
+                    value={
+                      draft[field.key] ??
+                      (field.kind === "boolean" ? false : "")
+                    }
+                    error={fieldErrors[field.key]}
+                    options={
+                      field.key === "guideIds" ? guideOptions : undefined
+                    }
+                    onChange={(value) => {
+                      setDraft((current) => ({
+                        ...current,
+                        [field.key]: value,
+                      }));
+                      setFieldErrors((current) => {
+                        const next = { ...current };
+                        delete next[field.key];
+                        return next;
+                      });
+                    }}
+                  />
+                ))}
             </div>
+            <details className="mt-5 rounded-xl border border-stone-200">
+              <summary className="min-h-12 cursor-pointer px-4 py-3 font-semibold text-emerald-950">
+                আরও তথ্য (ঐচ্ছিক)
+              </summary>
+              <div className="grid gap-4 border-t border-stone-200 p-4 sm:grid-cols-2">
+                {config.fields
+                  .filter((field) => field.optional)
+                  .map((field) => (
+                    <FormField
+                      key={field.key}
+                      field={field}
+                      value={
+                        draft[field.key] ??
+                        (field.kind === "boolean"
+                          ? false
+                          : field.kind === "checkboxes"
+                            ? []
+                            : "")
+                      }
+                      error={fieldErrors[field.key]}
+                      options={
+                        field.key === "guideIds" ? guideOptions : undefined
+                      }
+                      onChange={(value) => {
+                        setDraft((current) => ({
+                          ...current,
+                          [field.key]: value,
+                        }));
+                        setFieldErrors((current) => {
+                          const next = { ...current };
+                          delete next[field.key];
+                          return next;
+                        });
+                      }}
+                    />
+                  ))}
+              </div>
+            </details>
             {error ? (
               <p role="alert" className="mt-4 text-sm text-red-800">
                 {error}
@@ -692,7 +1209,7 @@ export default function ResourceManager({
             <button
               type="submit"
               disabled={saving}
-              className="mt-6 w-full rounded-xl bg-emerald-900 px-5 py-3 font-bold text-white disabled:opacity-60 sm:w-auto"
+              className="mt-6 min-h-14 w-full rounded-xl bg-emerald-900 px-6 py-4 text-lg font-bold text-white disabled:opacity-60"
             >
               {saving ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}
             </button>
@@ -719,48 +1236,103 @@ export default function ResourceManager({
 function FormField({
   field,
   value,
+  error,
+  options,
   onChange,
 }: {
   field: Field;
-  value: string | boolean;
-  onChange: (value: string | boolean) => void;
+  value: string | boolean | string[];
+  error?: string;
+  options?: FieldOption[];
+  onChange: (value: string | boolean | string[]) => void;
 }) {
   const id = `field-${field.key.replaceAll(".", "-")}`;
+  const required =
+    field.required ?? (!field.optional && field.kind !== "boolean");
   if (field.kind === "boolean") {
     return (
       <label
         htmlFor={id}
-        className="flex items-center gap-3 rounded-xl border border-stone-200 p-3 text-sm font-semibold"
+        className="flex min-h-12 items-center gap-3 rounded-xl border border-stone-200 p-3 text-base font-semibold"
       >
         <input
           id={id}
           type="checkbox"
           checked={value === true}
           onChange={(event) => onChange(event.target.checked)}
-          className="h-4 w-4 accent-emerald-900"
+          className="size-6 accent-emerald-900"
         />
         {field.label}
       </label>
     );
   }
 
-  const common =
-    "mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-2 font-normal outline-none focus:border-emerald-700";
+  const common = `mt-1.5 min-h-12 w-full rounded-lg border border-stone-300 px-3 py-3 text-base font-normal outline-none focus:border-emerald-700 ${error ? "border-red-600" : ""}`;
+  if (field.kind === "checkboxes") {
+    const selected = Array.isArray(value) ? value : [];
+    return (
+      <fieldset className="text-base font-semibold">
+        <legend>
+          {field.label}
+          {required ? <span className="ml-1 text-red-600">*</span> : null}
+        </legend>
+        <div className="mt-2 space-y-2">
+          {(options ?? field.options ?? []).map((option) => (
+            <label
+              key={option.value}
+              className="flex min-h-12 items-center gap-3 rounded-lg border border-stone-200 px-3 py-2 font-normal"
+            >
+              <input
+                type="checkbox"
+                checked={selected.includes(option.value)}
+                onChange={(event) =>
+                  onChange(
+                    event.target.checked
+                      ? [...selected, option.value]
+                      : selected.filter((entry) => entry !== option.value),
+                  )
+                }
+                className="size-6 accent-emerald-900"
+              />
+              {option.label}
+            </label>
+          ))}
+          {!(options ?? field.options ?? []).length ? (
+            <p className="rounded-lg bg-stone-50 p-3 text-sm font-normal text-stone-600">
+              সক্রিয় গাইড নেই।
+            </p>
+          ) : null}
+        </div>
+        {error ? (
+          <span
+            role="alert"
+            className="mt-1 block text-sm font-normal text-red-700"
+          >
+            {error}
+          </span>
+        ) : null}
+      </fieldset>
+    );
+  }
+
   return (
-    <label
-      htmlFor={id}
-      className={`text-sm font-semibold ${field.kind === "textarea" || field.kind === "json" || field.kind === "array" ? "sm:col-span-2" : ""}`}
+    <div
+      className={`text-base font-semibold ${field.kind === "textarea" || field.kind === "json" || field.kind === "array" ? "sm:col-span-2" : ""}`}
     >
-      {field.label}
+      <label htmlFor={id}>
+        {field.label}
+        {required ? <span className="ml-1 text-red-600">*</span> : null}
+      </label>
       {field.kind === "select" ? (
         <select
           id={id}
-          required={!field.optional}
           value={String(value)}
           onChange={(event) => onChange(event.target.value)}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
           className={`${common} bg-white`}
         >
-          {field.optional ? <option value="">নির্বাচন করুন</option> : null}
+          <option value="">নির্বাচন করুন</option>
           {field.options?.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -772,11 +1344,12 @@ function FormField({
         field.kind === "array" ? (
         <textarea
           id={id}
-          required={!field.optional}
           rows={field.kind === "json" ? 5 : 3}
           value={String(value)}
           onChange={(event) => onChange(event.target.value)}
-          className={`${common} font-mono text-sm`}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={`${common} ${field.kind === "json" ? "font-mono" : ""}`}
         />
       ) : (
         <input
@@ -788,18 +1361,28 @@ function FormField({
                 ? "date"
                 : "text"
           }
-          required={!field.optional}
           value={String(value)}
           onChange={(event) => onChange(event.target.value)}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
           className={common}
         />
       )}
       {field.help ? (
-        <span className="mt-1 block text-xs font-normal text-stone-500">
+        <span className="mt-1 block text-sm font-normal text-stone-600">
           {field.help}
         </span>
       ) : null}
-    </label>
+      {error ? (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="mt-1 text-sm font-normal text-red-700"
+        >
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -816,12 +1399,17 @@ function FaqComposer({
 }) {
   const question = typeof item.question === "string" ? item.question : "";
   const [answer, setAnswer] = useState("");
-  const [category, setCategory] =
-    useState<ChatFaqCategory>("আমাদের সম্পর্কে");
+  const [answerError, setAnswerError] = useState("");
+  const [category, setCategory] = useState<ChatFaqCategory>("আমাদের সম্পর্কে");
   const [busy, setBusy] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!answer.trim()) {
+      setAnswerError("যাচাইকৃত উত্তর দিতে হবে।");
+      return;
+    }
+    setAnswerError("");
     setBusy(true);
     onError("");
     let createdFaq = false;
@@ -893,17 +1481,17 @@ function FaqComposer({
             বন্ধ
           </button>
         </div>
-        <label className="mt-5 block text-sm font-semibold">
-          প্রশ্ন
+        <label className="mt-5 block text-base font-semibold">
+          প্রশ্ন<span className="ml-1 text-red-600">*</span>
           <textarea
             readOnly
             value={question}
             rows={3}
-            className="mt-1.5 w-full rounded-lg border border-stone-300 bg-stone-50 p-3 font-normal"
+            className="mt-1.5 min-h-12 w-full rounded-lg border border-stone-300 bg-stone-50 p-3 text-base font-normal"
           />
         </label>
-        <label className="mt-4 block text-sm font-semibold">
-          বিভাগ
+        <label className="mt-4 block text-base font-semibold">
+          বিভাগ<span className="ml-1 text-red-600">*</span>
           <select
             value={category}
             onChange={(event) => {
@@ -912,7 +1500,7 @@ function FaqComposer({
               );
               if (nextCategory) setCategory(nextCategory);
             }}
-            className="mt-1.5 w-full rounded-lg border border-stone-300 bg-white p-3 font-normal"
+            className="mt-1.5 min-h-12 w-full rounded-lg border border-stone-300 bg-white p-3 text-base font-normal"
           >
             {CHAT_FAQ_CATEGORIES.map((itemCategory) => (
               <option key={itemCategory} value={itemCategory}>
@@ -921,22 +1509,32 @@ function FaqComposer({
             ))}
           </select>
         </label>
-        <label className="mt-4 block text-sm font-semibold">
-          যাচাইকৃত উত্তর
+        <label className="mt-4 block text-base font-semibold">
+          যাচাইকৃত উত্তর<span className="ml-1 text-red-600">*</span>
           <textarea
-            required
             value={answer}
-            onChange={(event) => setAnswer(event.target.value)}
+            onChange={(event) => {
+              setAnswer(event.target.value);
+              if (event.target.value.trim()) setAnswerError("");
+            }}
             rows={5}
-            className="mt-1.5 w-full rounded-lg border border-stone-300 p-3 font-normal"
+            aria-invalid={Boolean(answerError)}
+            className={`mt-1.5 min-h-12 w-full rounded-lg border p-3 text-base font-normal ${
+              answerError ? "border-red-600" : "border-stone-300"
+            }`}
           />
         </label>
+        {answerError ? (
+          <p role="alert" className="mt-1 text-sm text-red-700">
+            {answerError}
+          </p>
+        ) : null}
         <p className="mt-2 text-xs text-stone-500">
           উত্তরটি চ্যাট সহকারীতে সক্রিয় হবে। নিশ্চিত তথ্য লিখুন।
         </p>
         <button
           disabled={busy}
-          className="mt-5 w-full rounded-xl bg-emerald-900 px-5 py-3 font-bold text-white disabled:opacity-60"
+          className="mt-5 min-h-14 w-full rounded-xl bg-emerald-900 px-5 py-4 text-lg font-bold text-white disabled:opacity-60"
         >
           {busy ? "তৈরি হচ্ছে…" : "চ্যাট FAQ তৈরি করুন"}
         </button>
