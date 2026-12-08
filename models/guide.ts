@@ -4,7 +4,7 @@ const guideSchema = new Schema(
   {
     name: { type: String, required: true, trim: true },
     photo: { type: String, default: "" },
-    role: { type: String, required: true, trim: true },
+    role: { type: String, default: "", trim: true },
     bio: { type: String, default: "" },
     languages: { type: [String], default: [] },
     experienceYears: { type: Number, min: 0, default: 0 },

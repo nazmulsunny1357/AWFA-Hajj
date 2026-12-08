@@ -14,11 +14,13 @@ import {
   normalizeChatText,
   type ChatFaqCategory,
 } from "@/lib/chat-faq";
+import ImageUpload from "@/components/admin/image-upload";
 
 type ResourceItem = Record<string, unknown> & { _id: string };
 type FieldKind =
   | "text"
   | "textarea"
+  | "image"
   | "number"
   | "boolean"
   | "select"
@@ -197,14 +199,32 @@ const configs: Record<AdminResource, ResourceConfig> = {
     title: "গাইড",
     singular: "গাইড",
     fields: [
-      { key: "name", label: "নাম", kind: "text" },
-      { key: "photo", label: "ছবির URL", kind: "text", optional: true },
-      { key: "role", label: "পদবি", kind: "text", required: true },
-      { key: "bio", label: "পরিচিতি", kind: "textarea", optional: true },
+      { key: "name", label: "নাম", kind: "text", required: true },
+      {
+        key: "capacity",
+        label: "সক্ষমতা",
+        kind: "number",
+        required: true,
+        help: "নতুন গাইডের জন্য শুরুতে ০ রাখা হয়েছে।",
+      },
+      { key: "photo", label: "ছবি", kind: "image", optional: true },
+      { key: "role", label: "পদবি", kind: "text", optional: true },
+      {
+        key: "phone",
+        label: "ফোন",
+        kind: "text",
+        optional: true,
+      },
+      {
+        key: "bio",
+        label: "সংক্ষিপ্ত পরিচিতি",
+        kind: "textarea",
+        optional: true,
+      },
       {
         key: "languages",
-        label: "ভাষা (প্রতি লাইনে একটি)",
-        kind: "array",
+        label: "ভাষা (কমা দিয়ে লিখুন)",
+        kind: "text",
         optional: true,
       },
       {
@@ -213,8 +233,6 @@ const configs: Record<AdminResource, ResourceConfig> = {
         kind: "number",
         optional: true,
       },
-      { key: "phone", label: "ফোন", kind: "text", optional: true },
-      { key: "capacity", label: "সক্ষমতা", kind: "number", optional: true },
       { key: "isActive", label: "সক্রিয়", kind: "boolean", optional: true },
     ],
   },
@@ -243,7 +261,7 @@ const configs: Record<AdminResource, ResourceConfig> = {
     singular: "ছবি",
     fields: [
       { key: "title", label: "শিরোনাম", kind: "text", required: true },
-      { key: "image", label: "ছবির URL", kind: "text", required: true },
+      { key: "image", label: "ছবি", kind: "image", required: true },
       {
         key: "alt",
         label: "ছবির বিকল্প বর্ণনা",
@@ -278,11 +296,12 @@ const configs: Record<AdminResource, ResourceConfig> = {
     title: "সেটিংস",
     singular: "সেটিং",
     fields: [
-      { key: "key", label: "সেটিং কী", kind: "text" },
+      { key: "key", label: "সেটিং কী", kind: "text", required: true },
       {
         key: "value",
         label: "মান (JSON)",
         kind: "json",
+        required: true,
         help: 'স্ট্রিং হলে উদ্ধৃতি চিহ্নসহ JSON লিখুন, যেমন "আওফা হজ কাফেলা"।',
       },
     ],
@@ -455,6 +474,7 @@ function summaryFields(resource: AdminResource, item: ResourceItem) {
     .map((field) => {
       const value = getPath(item, field.key);
       if (value === undefined || value === null || value === "") return null;
+      if (field.kind === "image") return `${field.label}: যুক্ত আছে`;
       const option =
         typeof value === "string"
           ? field.options?.find((entry) => entry.value === value)
@@ -519,6 +539,13 @@ function draftFromItem(config: ResourceConfig, item?: ResourceItem): Draft {
       if (value === undefined && field.key === "flightType") {
         return [field.key, "transit"];
       }
+      if (
+        value === undefined &&
+        config.title === "গাইড" &&
+        field.key === "capacity"
+      ) {
+        return [field.key, "0"];
+      }
       if (value === undefined && field.key === "inclusionsOther") {
         return [field.key, ""];
       }
@@ -575,6 +602,11 @@ function payloadFromDraft(
         .split(/\r?\n/)
         .map((part) => part.trim())
         .filter(Boolean);
+    } else if (resource === "guides" && field.key === "languages") {
+      value = raw
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
     } else if (field.kind === "json") {
       try {
         value = JSON.parse(raw);
@@ -624,6 +656,8 @@ function validateDraft(config: ResourceConfig, draft: Draft): FieldErrors {
       field.kind === "number" &&
       ((field.key === "seatsTotal" &&
         (!Number.isInteger(Number(value)) || Number(value) < 0)) ||
+        ((field.key === "capacity" || field.key === "experienceYears") &&
+          (!Number.isInteger(Number(value)) || Number(value) < 0)) ||
         (field.key === "price" && Number(value) < 0))
     ) {
       errors[field.key] =
@@ -922,13 +956,13 @@ export default function ResourceManager({
       });
       const body: unknown = await response.json();
       if (!response.ok) {
-        throw new Error(errorText(body, "প্যাকেজের ক্রম বদলানো যায়নি।"));
+        throw new Error(errorText(body, "তালিকার ক্রম বদলানো যায়নি।"));
       }
-      setNotice("প্যাকেজের ক্রম বদলানো হয়েছে।");
+      setNotice("তালিকার ক্রম বদলানো হয়েছে।");
       await load();
     } catch (reason) {
       setError(
-        reason instanceof Error ? reason.message : "প্যাকেজের ক্রম বদলানো যায়নি।",
+        reason instanceof Error ? reason.message : "তালিকার ক্রম বদলানো যায়নি।",
       );
     }
   }
@@ -1323,7 +1357,14 @@ function FormField({
         {field.label}
         {required ? <span className="ml-1 text-red-600">*</span> : null}
       </label>
-      {field.kind === "select" ? (
+      {field.kind === "image" ? (
+        <ImageUpload
+          id={id}
+          value={String(value)}
+          error={error}
+          onChange={onChange}
+        />
+      ) : field.kind === "select" ? (
         <select
           id={id}
           value={String(value)}

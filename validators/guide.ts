@@ -4,7 +4,7 @@ import { nonEmptyString, nonNegativeInteger } from "./common";
 export const guideSchema = z.object({
   name: nonEmptyString,
   photo: z.string().trim().default(""),
-  role: nonEmptyString,
+  role: z.string().trim().default(""),
   bio: z.string().default(""),
   languages: z.array(nonEmptyString).default([]),
   experienceYears: nonNegativeInteger.default(0),
