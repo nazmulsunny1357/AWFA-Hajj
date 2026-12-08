@@ -5,12 +5,30 @@ import { metadata as adminMetadata } from "@/app/admin/layout";
 import { metadata as homepageMetadata } from "@/app/page";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
+import { getSiteUrl } from "@/lib/site-url";
 
 describe("SEO metadata routes", () => {
   it("uses SITE_URL for the canonical sitemap URL", () => {
     process.env.SITE_URL = "https://agency.example.test";
 
     expect(sitemap()).toEqual([{ url: "https://agency.example.test/" }]);
+  });
+
+  it("does not generate absolute URLs without SITE_URL", () => {
+    const siteUrl = process.env.SITE_URL;
+    delete process.env.SITE_URL;
+
+    try {
+      expect(() => getSiteUrl("/")).toThrow(
+        "SITE_URL is required to generate absolute URLs.",
+      );
+    } finally {
+      if (siteUrl === undefined) {
+        delete process.env.SITE_URL;
+      } else {
+        process.env.SITE_URL = siteUrl;
+      }
+    }
   });
 
   it("disallows admin pages and admin APIs", () => {
