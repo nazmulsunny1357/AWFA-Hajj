@@ -82,6 +82,16 @@ function readError(body: unknown, fallback: string) {
     : fallback;
 }
 
+function responseData(value: unknown): unknown {
+  return typeof value === "object" &&
+    value !== null &&
+    "data" in value &&
+    typeof value.data === "object" &&
+    value.data !== null
+    ? value.data
+    : value;
+}
+
 export default function Inquiries() {
   const [query, setQuery] = useState<Query>(initialQuery);
   const [filters, setFilters] = useState<Query>(initialQuery);
@@ -114,23 +124,26 @@ export default function Inquiries() {
       if (!response.ok || typeof body !== "object" || body === null) {
         throw new Error(readError(body, "জিজ্ঞাসা আনা যায়নি।"));
       }
+      const data = responseData(body);
       if (
-        !("items" in body) ||
-        !Array.isArray(body.items) ||
-        !("pages" in body) ||
-        typeof body.pages !== "number" ||
-        !("total" in body) ||
-        typeof body.total !== "number"
+        typeof data !== "object" ||
+        data === null ||
+        !("items" in data) ||
+        !Array.isArray(data.items) ||
+        !("pages" in data) ||
+        typeof data.pages !== "number" ||
+        !("total" in data) ||
+        typeof data.total !== "number"
       ) {
         throw new Error("সার্ভার থেকে সঠিক তথ্য পাওয়া যায়নি।");
       }
-      const records = body.items.filter(isInquiry);
-      if (records.length !== body.items.length) {
+      const records = data.items.filter(isInquiry);
+      if (records.length !== data.items.length) {
         throw new Error("জিজ্ঞাসার তথ্য সঠিক নয়।");
       }
       setItems(records);
-      setPages(Math.max(body.pages, 1));
-      setTotal(body.total);
+      setPages(Math.max(data.pages, 1));
+      setTotal(data.total);
       setNotes(
         Object.fromEntries(records.map((item) => [item._id, item.notes ?? ""])),
       );
@@ -161,24 +174,26 @@ export default function Inquiries() {
           guideResponse.json(),
           packageResponse.json(),
         ]);
+        const guideItemsData = responseData(guideData);
+        const packageItemsData = responseData(packageData);
         if (
-          typeof guideData !== "object" ||
-          guideData === null ||
-          !("items" in guideData) ||
-          !Array.isArray(guideData.items) ||
-          typeof packageData !== "object" ||
-          packageData === null ||
-          !("items" in packageData) ||
-          !Array.isArray(packageData.items)
+          typeof guideItemsData !== "object" ||
+          guideItemsData === null ||
+          !("items" in guideItemsData) ||
+          !Array.isArray(guideItemsData.items) ||
+          typeof packageItemsData !== "object" ||
+          packageItemsData === null ||
+          !("items" in packageItemsData) ||
+          !Array.isArray(packageItemsData.items)
         ) {
           throw new Error("গাইড ও প্যাকেজের তথ্য সঠিক নয়।");
         }
         if (active) {
-          const guideItems = guideData.items.filter(isOption);
-          const packageItems = packageData.items.filter(isOption);
+          const guideItems = guideItemsData.items.filter(isOption);
+          const packageItems = packageItemsData.items.filter(isOption);
           if (
-            guideItems.length !== guideData.items.length ||
-            packageItems.length !== packageData.items.length
+            guideItems.length !== guideItemsData.items.length ||
+            packageItems.length !== packageItemsData.items.length
           ) {
             throw new Error("গাইড ও প্যাকেজের তথ্য সঠিক নয়।");
           }
@@ -250,7 +265,7 @@ export default function Inquiries() {
         onSubmit={applyFilters}
         className="grid gap-3 rounded-2xl border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-3"
       >
-        <label className="text-sm font-semibold">
+        <label className="text-base font-semibold">
           খুঁজুন
           <input
             value={query.search}
@@ -258,17 +273,17 @@ export default function Inquiries() {
               setQuery({ ...query, search: event.target.value })
             }
             placeholder="নাম, ফোন, বার্তা বা নোট"
-            className="mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-2 font-normal"
+            className="mt-1.5 min-h-12 w-full rounded-lg border border-stone-300 px-3 py-3 text-base font-normal"
           />
         </label>
-        <label className="text-sm font-semibold">
+        <label className="text-base font-semibold">
           অবস্থা
           <select
             value={query.status}
             onChange={(event) =>
               setQuery({ ...query, status: event.target.value })
             }
-            className="mt-1.5 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 font-normal"
+            className="mt-1.5 min-h-12 w-full rounded-lg border border-stone-300 bg-white px-3 py-3 text-base font-normal"
           >
             <option value="">সব অবস্থা</option>
             {Object.entries(statusNames).map(([value, label]) => (
@@ -278,28 +293,28 @@ export default function Inquiries() {
             ))}
           </select>
         </label>
-        <label className="text-sm font-semibold">
+        <label className="text-base font-semibold">
           উৎস
           <select
             value={query.source}
             onChange={(event) =>
               setQuery({ ...query, source: event.target.value })
             }
-            className="mt-1.5 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 font-normal"
+            className="mt-1.5 min-h-12 w-full rounded-lg border border-stone-300 bg-white px-3 py-3 text-base font-normal"
           >
             <option value="">সব উৎস</option>
             <option value="web">ওয়েব</option>
             <option value="chat">চ্যাট</option>
           </select>
         </label>
-        <label className="text-sm font-semibold">
+        <label className="text-base font-semibold">
           গাইড
           <select
             value={query.guide}
             onChange={(event) =>
               setQuery({ ...query, guide: event.target.value })
             }
-            className="mt-1.5 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 font-normal"
+            className="mt-1.5 min-h-12 w-full rounded-lg border border-stone-300 bg-white px-3 py-3 text-base font-normal"
           >
             <option value="">সব গাইড</option>
             {guides.map((guide) => (
@@ -309,14 +324,14 @@ export default function Inquiries() {
             ))}
           </select>
         </label>
-        <label className="text-sm font-semibold">
+        <label className="text-base font-semibold">
           প্যাকেজ
           <select
             value={query.package}
             onChange={(event) =>
               setQuery({ ...query, package: event.target.value })
             }
-            className="mt-1.5 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 font-normal"
+            className="mt-1.5 min-h-12 w-full rounded-lg border border-stone-300 bg-white px-3 py-3 text-base font-normal"
           >
             <option value="">সব প্যাকেজ</option>
             {packages.map((item) => (
@@ -326,7 +341,7 @@ export default function Inquiries() {
             ))}
           </select>
         </label>
-        <button className="self-end rounded-lg bg-emerald-900 px-4 py-2 font-bold text-white">
+        <button className="min-h-12 self-end rounded-lg bg-emerald-900 px-4 py-3 text-base font-bold text-white">
           ফিল্টার করুন
         </button>
       </form>
@@ -337,7 +352,10 @@ export default function Inquiries() {
         </p>
       ) : null}
       {notice ? (
-        <p role="status" className="mt-4 text-sm text-emerald-800">
+        <p
+          role="status"
+          className="fixed top-4 right-4 z-[70] rounded-xl bg-emerald-900 px-5 py-3 text-base font-semibold text-white shadow-xl"
+        >
           {notice}
         </p>
       ) : null}
@@ -501,7 +519,7 @@ function StatusSelect({
       aria-label="জিজ্ঞাসার অবস্থা"
       value={value}
       onChange={(event) => onChange(event.target.value as Inquiry["status"])}
-      className="rounded-lg border border-stone-300 bg-white px-2 py-2"
+      className="min-h-12 rounded-lg border border-stone-300 bg-white px-3 py-3 text-base"
     >
       {Object.entries(statusNames).map(([status, label]) => (
         <option key={status} value={status}>
@@ -528,12 +546,12 @@ function NoteEditor({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         rows={2}
-        className="w-full rounded-lg border border-stone-300 p-2"
+        className="min-h-12 w-full rounded-lg border border-stone-300 p-3 text-base"
       />
       <button
         type="button"
         onClick={onSave}
-        className="mt-1 text-xs font-bold text-emerald-800 underline"
+        className="mt-1 min-h-12 rounded-lg px-3 text-sm font-bold text-emerald-800 underline"
       >
         নোট সংরক্ষণ
       </button>

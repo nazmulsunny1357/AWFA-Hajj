@@ -237,22 +237,36 @@ function PackageCard({ item }: { item: PublicPackage }) {
             <dt className="text-ivory/65">প্রস্থান</dt>
             <dd>{formatDate(item.departure)}</dd>
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <dt className="text-ivory/65">মেয়াদ</dt>
-            <dd>{item.durationDays.toLocaleString("bn-BD")} দিন</dd>
-          </div>
+          {item.durationText || item.durationDays ? (
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-ivory/65">মেয়াদ</dt>
+              <dd>
+                {item.durationText ??
+                  `${item.durationDays?.toLocaleString("bn-BD")} দিন`}
+              </dd>
+            </div>
+          ) : null}
           <div className="flex items-center justify-between gap-3">
             <dt className="text-ivory/65">ফ্লাইট</dt>
             <dd>{item.flightType === "direct" ? "সরাসরি" : "আন্তঃযোজন"}</dd>
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <dt className="text-ivory/65">হোটেল দূরত্ব</dt>
-            <dd>{item.hotelDistance}</dd>
-          </div>
+          {item.hotelDistance ? (
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-ivory/65">হোটেল দূরত্ব</dt>
+              <dd>{item.hotelDistance}</dd>
+            </div>
+          ) : null}
         </dl>
         <p className="mt-auto rounded-xl border border-gold/25 bg-night/40 px-4 py-3 text-base leading-relaxed text-ivory/80">
-          {item.priceNote}
+          {item.price !== undefined
+            ? `${item.price.toLocaleString("bn-BD")} টাকা`
+            : "মূল্য জানতে কল করুন"}
         </p>
+        {item.priceNote ? (
+          <p className="text-sm leading-relaxed text-ivory/70">
+            {item.priceNote}
+          </p>
+        ) : null}
         <BookingTrigger
           packageId={item.id}
           disabled={item.seatsLeft < 1}

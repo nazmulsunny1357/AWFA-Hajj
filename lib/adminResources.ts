@@ -42,16 +42,29 @@ export const ADMIN_RESOURCES = [
 ] as const;
 
 export type AdminResource = (typeof ADMIN_RESOURCES)[number];
+export const ORDERABLE_ADMIN_RESOURCES = [
+  "packages",
+  "guides",
+  "gallery",
+  "faqs",
+  "chat-faqs",
+] as const;
+export type OrderableAdminResource = (typeof ORDERABLE_ADMIN_RESOURCES)[number];
 
 export function isAdminResource(value: string): value is AdminResource {
   return ADMIN_RESOURCES.some((resource) => resource === value);
 }
 
-async function listModel<T>(model: Model<T>, page: number, pageSize: number) {
+async function listModel<T>(
+  model: Model<T>,
+  page: number,
+  pageSize: number,
+  sort: Record<string, 1 | -1> = { updatedAt: -1 },
+) {
   const [items, total] = await Promise.all([
     model
       .find()
-      .sort({ updatedAt: -1 })
+      .sort(sort)
       .skip((page - 1) * pageSize)
       .limit(pageSize)
       .lean(),
@@ -92,21 +105,71 @@ export async function listAdminResource(
   await connectToDatabase();
   switch (resource) {
     case "packages":
-      return ok(await listModel(Package, page, pageSize));
+      return ok(
+        await listModel(Package, page, pageSize, {
+          order: 1,
+          "dates.departure": 1,
+          updatedAt: -1,
+        }),
+      );
     case "guides":
-      return ok(await listModel(Guide, page, pageSize));
+      return ok(await listModel(Guide, page, pageSize, { order: 1, name: 1 }));
     case "members":
       return ok(await listModel(Member, page, pageSize));
     case "gallery":
-      return ok(await listModel(GalleryItem, page, pageSize));
+      return ok(
+        await listModel(GalleryItem, page, pageSize, {
+          order: 1,
+          createdAt: -1,
+        }),
+      );
     case "faqs":
-      return ok(await listModel(Faq, page, pageSize));
+      return ok(
+        await listModel(Faq, page, pageSize, { order: 1, createdAt: 1 }),
+      );
     case "settings":
       return ok(await listModel(SiteSetting, page, pageSize));
     case "chat-faqs":
-      return ok(await listModel(ChatFaq, page, pageSize));
+      return ok(
+        await listModel(ChatFaq, page, pageSize, { order: 1, updatedAt: -1 }),
+      );
     case "unanswered-questions":
       return ok(await listModel(UnansweredQuestion, page, pageSize));
+  }
+}
+
+async function reorderModel<T>(model: Model<T>, ids: string[], offset: number) {
+  const items = await model.find({ _id: { $in: ids } });
+  if (items.length !== ids.length) return notFoundResponse();
+  const byId = new Map(items.map((item) => [String(item._id), item]));
+  await Promise.all(
+    ids.map((id, index) => {
+      const item = byId.get(id);
+      if (!item) return Promise.reject(new Error("Reorder item not found"));
+      item.set("order", offset + index);
+      return item.save();
+    }),
+  );
+  return ok({ reordered: ids.length });
+}
+
+export async function reorderAdminResource(
+  resource: OrderableAdminResource,
+  ids: string[],
+  offset: number,
+) {
+  await connectToDatabase();
+  switch (resource) {
+    case "packages":
+      return reorderModel(Package, ids, offset);
+    case "guides":
+      return reorderModel(Guide, ids, offset);
+    case "gallery":
+      return reorderModel(GalleryItem, ids, offset);
+    case "faqs":
+      return reorderModel(Faq, ids, offset);
+    case "chat-faqs":
+      return reorderModel(ChatFaq, ids, offset);
   }
 }
 
@@ -141,7 +204,19 @@ export async function createAdminResource(
     case "packages": {
       const parsed = packageSchema.safeParse(payload);
       if (!parsed.success) return badRequest("প্রদত্ত তথ্য সঠিক নয়");
-      return ok({ item: await Package.create(parsed.data) }, 201);
+      return ok(
+        {
+          item: await Package.create({
+            ...parsed.data,
+            dates: {
+              ...parsed.data.dates,
+              departure: parsed.data.departureDate,
+            },
+            seatsLeft: parsed.data.seatsTotal,
+          }),
+        },
+        201,
+      );
     }
     case "guides": {
       const parsed = guideSchema.safeParse(payload);
@@ -203,14 +278,30 @@ export async function updateAdminResource(
       if (!parsed.success) return badRequest("প্রদত্ত তথ্য সঠিক নয়");
       const item = await Package.findById(id);
       if (!item) return notFoundResponse();
+      const departureDate =
+        parsed.data.departureDate ??
+        item.departureDate ??
+        item.dates?.departure;
+      if (!departureDate) return badRequest("যাত্রার তারিখ দিতে হবে");
       const merged = packageSchema.safeParse({
         ...item.toObject(),
         ...parsed.data,
+        departureDate,
+        guideIds:
+          parsed.data.guideIds ?? item.guideIds.map((id) => id.toString()),
       });
       if (!merged.success) {
         return badRequest("প্যাকেজের তথ্য অসংগত");
       }
-      item.set(parsed.data);
+      item.set({
+        ...parsed.data,
+        departureDate,
+        dates: {
+          ...item.dates,
+          ...parsed.data.dates,
+          departure: departureDate,
+        },
+      });
       await item.save();
       return ok({ item: item.toObject() });
     }

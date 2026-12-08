@@ -13,11 +13,15 @@ export type PublicPackage = {
   type: "hajj" | "umrah";
   departure: string;
   return: string;
-  durationDays: number;
-  hotelDistance: string;
+  durationDays?: number;
+  durationText?: string;
+  hotelDistance?: string;
+  makkahHotel?: { name?: string; distance?: string };
+  madinahHotel?: { name?: string; distance?: string };
   flightType: "direct" | "transit";
   inclusions: string[];
-  priceNote: string;
+  price?: number;
+  priceNote?: string;
   seatsTotal: number;
   seatsLeft: number;
   guideIds: string[];
@@ -64,12 +68,17 @@ type LeanPackage = {
   _id: { toString(): string };
   title: string;
   type: "hajj" | "umrah";
-  dates: { departure: Date; return: Date };
-  durationDays: number;
-  hotelDistance: string;
+  departureDate?: Date;
+  dates?: { departure?: Date; return?: Date };
+  durationDays?: number;
+  durationText?: string;
+  hotelDistance?: string;
+  makkahHotel?: { name?: string; distance?: string };
+  madinahHotel?: { name?: string; distance?: string };
   flightType: "direct" | "transit";
   inclusions: string[];
-  priceNote: string;
+  price?: number;
+  priceNote?: string;
   seatsTotal: number;
   seatsLeft: number;
   guideIds: Array<{ toString(): string }>;
@@ -112,24 +121,37 @@ type LeanChatFaq = {
 export async function getActivePackages(): Promise<PublicPackage[]> {
   await connectToDatabase();
   const items = (await Package.find({ isActive: true })
-    .sort({ "dates.departure": 1 })
+    .sort({ order: 1, departureDate: 1, "dates.departure": 1 })
     .lean()) as LeanPackage[];
 
-  return items.map((item) => ({
-    id: item._id.toString(),
-    title: item.title,
-    type: item.type,
-    departure: item.dates.departure.toISOString(),
-    return: item.dates.return.toISOString(),
-    durationDays: item.durationDays,
-    hotelDistance: item.hotelDistance,
-    flightType: item.flightType,
-    inclusions: item.inclusions,
-    priceNote: item.priceNote,
-    seatsTotal: item.seatsTotal,
-    seatsLeft: item.seatsLeft,
-    guideIds: item.guideIds.map((id) => id.toString()),
-  }));
+  return items.flatMap((item) => {
+    const departure = item.departureDate ?? item.dates?.departure;
+    if (!departure) return [];
+    const hotelDistance =
+      item.hotelDistance ??
+      [item.makkahHotel?.distance, item.madinahHotel?.distance]
+        .filter((distance): distance is string => Boolean(distance))
+        .join(" / ");
+    return [
+      {
+        id: item._id.toString(),
+        title: item.title,
+        type: item.type,
+        departure: departure.toISOString(),
+        return: (item.dates?.return ?? departure).toISOString(),
+        durationDays: item.durationDays,
+        durationText: item.durationText,
+        hotelDistance: hotelDistance || undefined,
+        flightType: item.flightType,
+        inclusions: item.inclusions,
+        price: item.price,
+        priceNote: item.priceNote,
+        seatsTotal: item.seatsTotal,
+        seatsLeft: item.seatsLeft,
+        guideIds: item.guideIds.map((id) => id.toString()),
+      },
+    ];
+  });
 }
 
 export async function getActiveGuides(): Promise<PublicGuide[]> {

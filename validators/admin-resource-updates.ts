@@ -28,14 +28,6 @@ export const siteSettingUpdateSchema = nonEmptyPatch(siteSettingSchema.shape);
 
 export const packageUpdateSchema = packageFieldsSchema
   .partial()
-  .refine(
-    (value) =>
-      Object.keys(value).length > 0 &&
-      (value.seatsTotal === undefined ||
-        value.seatsLeft === undefined ||
-        value.seatsLeft <= value.seatsTotal) &&
-      (value.dates === undefined || value.dates.return > value.dates.departure),
-    {
-      message: "Package details are inconsistent",
-    },
-  );
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "At least one field is required",
+  });
