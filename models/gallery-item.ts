@@ -2,9 +2,9 @@ import { InferSchemaType, model, models, Schema } from "mongoose";
 
 const galleryItemSchema = new Schema(
   {
-    title: { type: String, required: true, trim: true },
+    title: { type: String, default: "", trim: true },
     image: { type: String, required: true, trim: true },
-    alt: { type: String, required: true, trim: true },
+    alt: { type: String, default: "", trim: true },
     category: {
       type: String,
       enum: ["hajj", "umrah", "general"],
