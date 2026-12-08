@@ -9,7 +9,10 @@ import {
 } from "framer-motion";
 import Image from "next/image";
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
-import { BookingTrigger } from "@/components/inquiry-form";
+import { ContactButton } from "@/components/cta/contact-button";
+import { CONTACT_PHONE, getWhatsAppHref } from "@/components/cta/contact-info";
+import { PhoneIcon, WhatsAppIcon } from "@/components/cta/icons";
+import { BookingTrigger, useBookingSheet } from "@/components/inquiry-form";
 import {
   EmptyState,
   SectionHeading,
@@ -688,6 +691,8 @@ export function FaqSection({ faqs }: { faqs: PublicFaq[] }) {
 }
 
 export function FinalCtaSection() {
+  const openBooking = useBookingSheet();
+
   return (
     <section
       id="inquiry"
@@ -707,28 +712,26 @@ export function FinalCtaSection() {
             ফর্ম পূরণ করুন। আমাদের প্রতিনিধি আপনার সঙ্গে যোগাযোগ করবে।
           </p>
           <p className="text-base text-ivory/70">
-            ফোন: 01732548837 · লাইসেন্স নং: 0816 · আফতাবনগর, ঢাকা
+            ফোন: {CONTACT_PHONE} · লাইসেন্স নং: 0816 · আফতাবনগর, ঢাকা
           </p>
         </div>
-        <div className="flex w-full flex-col gap-3 md:w-auto md:flex-row">
-          <a
-            href="tel:+8801732548837"
-            className="flex h-16 items-center justify-center gap-3 rounded-2xl bg-gold px-8 text-xl font-semibold text-night transition-transform hover:scale-[1.02]"
-          >
-            01732548837
-          </a>
-          <a
-            href="https://wa.me/8801732548837"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex h-16 items-center justify-center gap-3 rounded-2xl border border-gold/50 bg-night/30 px-8 text-xl font-semibold text-ivory transition-colors hover:bg-ivory/10"
-          >
-            WhatsApp
-          </a>
-        </div>
-        <BookingTrigger className="flex min-h-12 items-center text-lg font-medium text-gold underline-offset-4 hover:underline">
-          অথবা বুকিং অনুরোধ শুরু করুন
-        </BookingTrigger>
+        <ContactButton
+          variant="primary"
+          size="lg"
+          onClick={() => openBooking()}
+        >
+          বুকিং অনুরোধ শুরু করুন
+        </ContactButton>
+        <ContactButton
+          variant="whatsapp"
+          size="lg"
+          href={getWhatsAppHref()}
+          target="_blank"
+          rel="noopener noreferrer"
+          icon={<WhatsAppIcon className="size-5" />}
+        >
+          WhatsApp-এ কথা বলুন
+        </ContactButton>
       </Reveal>
     </section>
   );
@@ -736,7 +739,7 @@ export function FinalCtaSection() {
 
 export function SiteFooter({ agencyName }: { agencyName: string }) {
   return (
-    <footer className="star-pattern border-t border-gold/20 bg-night pt-16 pb-28 text-ivory md:pb-12">
+    <footer className="star-pattern scroll-mb-28 border-t border-gold/20 bg-night pt-16 pb-[calc(8rem+env(safe-area-inset-bottom))] text-ivory">
       <div className="mx-auto grid max-w-[1200px] gap-12 px-5 md:grid-cols-2 md:px-8 lg:grid-cols-[1.2fr_0.8fr_1fr]">
         <div className="flex flex-col gap-5">
           <p className="font-serif text-xl font-semibold text-ivory">
@@ -745,15 +748,10 @@ export function SiteFooter({ agencyName }: { agencyName: string }) {
           <p className="text-base leading-relaxed text-ivory/80">
             হজ লাইসেন্স নং ০৮১৬ · আফতাবনগর, ঢাকা
           </p>
-          <a
-            href="tel:+8801732548837"
-            className="flex min-h-12 items-center gap-3 text-lg font-semibold text-ivory transition-colors hover:text-gold"
-          >
-            <span className="text-gold" aria-hidden="true">
-              ☎
-            </span>
-            01732548837
-          </a>
+          <p className="flex min-h-12 items-center gap-3 text-lg font-semibold text-ivory">
+            <PhoneIcon className="size-5 text-gold" />
+            {CONTACT_PHONE}
+          </p>
         </div>
         <nav aria-label="দ্রুত লিংক" className="flex flex-col gap-2">
           <h2 className="font-serif text-lg font-semibold text-gold">
@@ -786,14 +784,6 @@ export function SiteFooter({ agencyName }: { agencyName: string }) {
             আফতাবনগর, ঢাকা
           </p>
           <p className="text-base text-ivory/80">লাইসেন্স নং ০৮১৬</p>
-          <a
-            href="https://wa.me/8801732548837"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex min-h-12 items-center text-base text-ivory hover:text-gold"
-          >
-            WhatsApp-এ বার্তা পাঠান
-          </a>
         </div>
       </div>
     </footer>

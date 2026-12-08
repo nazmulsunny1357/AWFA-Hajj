@@ -1,8 +1,4 @@
 import ChatWidget from "@/components/chat-widget";
-import {
-  StickyContactBar,
-  FloatingContactButtons,
-} from "@/components/contact-actions";
 import InquiryForm from "@/components/inquiry-form";
 import LandingHeader from "@/components/landing-header";
 import LandingHero from "@/components/landing-hero";
@@ -56,8 +52,6 @@ export default async function Home() {
         <FinalCtaSection />
         <SiteFooter agencyName={agencyName} />
       </main>
-      <StickyContactBar />
-      <FloatingContactButtons />
       <ChatWidget />
     </InquiryForm>
   );

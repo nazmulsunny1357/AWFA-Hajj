@@ -7,6 +7,10 @@ import {
   useScroll,
 } from "framer-motion";
 import { useEffect, useState } from "react";
+import { ContactButton } from "@/components/cta/contact-button";
+import { CONTACT_PHONE_HREF } from "@/components/cta/contact-info";
+import { PhoneIcon } from "@/components/cta/icons";
+import { useBookingSheet } from "@/components/inquiry-form";
 import { Brand } from "@/components/landing-brand";
 import { EASE } from "@/components/landing-motion";
 
@@ -23,8 +27,38 @@ export default function LandingHeader({ agencyName }: { agencyName: string }) {
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("");
+  const openBooking = useBookingSheet();
 
   useMotionValueEvent(scrollY, "change", (value) => setScrolled(value > 24));
+
+  useEffect(() => {
+    const sections = links
+      .map(([href]) => document.querySelector<HTMLElement>(href))
+      .filter((section): section is HTMLElement => section !== null);
+    const visibleSections = new Set<HTMLElement>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const section = entry.target as HTMLElement;
+          if (entry.isIntersecting) visibleSections.add(section);
+          else visibleSections.delete(section);
+        }
+        const active = [...visibleSections].sort(
+          (a, b) =>
+            Math.abs(
+              a.getBoundingClientRect().top - window.innerHeight * 0.35,
+            ) -
+            Math.abs(b.getBoundingClientRect().top - window.innerHeight * 0.35),
+        )[0];
+        setActiveSection(active ? `#${active.id}` : "");
+      },
+      { rootMargin: "-25% 0px -60% 0px", threshold: 0 },
+    );
+
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -57,7 +91,8 @@ export default function LandingHeader({ agencyName }: { agencyName: string }) {
               <li key={href}>
                 <a
                   href={href}
-                  className="rounded-full px-4 py-2 text-base text-ivory/85 transition-colors hover:text-gold"
+                  aria-current={activeSection === href ? "location" : undefined}
+                  className={`rounded-full px-4 py-2 text-[15px] font-medium text-ivory transition-colors hover:text-gold ${activeSection === href ? "bg-gold/15 text-gold ring-1 ring-gold/40" : ""}`}
                 >
                   {label}
                 </a>
@@ -66,12 +101,24 @@ export default function LandingHeader({ agencyName }: { agencyName: string }) {
           </ul>
         </nav>
         <div className="flex items-center gap-2">
-          <a
-            href="tel:+8801732548837"
-            className="flex h-12 items-center gap-2 rounded-full bg-gold px-4 text-base font-semibold whitespace-nowrap text-night transition-transform hover:scale-[1.03] md:px-5"
+          <ContactButton
+            variant="outline"
+            href={CONTACT_PHONE_HREF}
+            size="md"
+            icon={<PhoneIcon className="size-5 shrink-0" />}
+            aria-label="কল করুন"
+            className="px-3 md:px-4"
           >
-            কল করুন
-          </a>
+            <span className="hidden sm:inline">কল করুন</span>
+          </ContactButton>
+          <ContactButton
+            variant="primary"
+            size="md"
+            onClick={() => openBooking()}
+            className="hidden md:inline-flex"
+          >
+            বুক করুন
+          </ContactButton>
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
@@ -98,7 +145,7 @@ export default function LandingHeader({ agencyName }: { agencyName: string }) {
           >
             <nav
               aria-label="মোবাইল মেনু"
-              className="flex h-full flex-col justify-between gap-8 px-6 pt-8 pb-10"
+              className="flex h-full flex-col gap-8 overflow-y-auto px-6 pt-8 pb-10"
             >
               <motion.ul
                 className="flex flex-col"
@@ -126,19 +173,16 @@ export default function LandingHeader({ agencyName }: { agencyName: string }) {
                     <a
                       href={href}
                       onClick={() => setMenuOpen(false)}
-                      className="flex min-h-14 items-center border-b border-gold/15 font-serif text-2xl text-ivory"
+                      aria-current={
+                        activeSection === href ? "location" : undefined
+                      }
+                      className={`flex min-h-14 items-center border-b border-gold/15 font-serif text-2xl ${activeSection === href ? "text-gold" : "text-ivory"}`}
                     >
                       {label}
                     </a>
                   </motion.li>
                 ))}
               </motion.ul>
-              <a
-                href="tel:+8801732548837"
-                className="flex h-14 items-center justify-center rounded-2xl border border-gold/50 text-lg font-semibold text-ivory"
-              >
-                01732548837
-              </a>
             </nav>
           </motion.div>
         ) : null}

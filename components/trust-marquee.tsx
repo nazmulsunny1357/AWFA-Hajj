@@ -1,10 +1,11 @@
 import { StarMark } from "@/components/landing-brand";
+import { CONTACT_PHONE } from "@/components/cta/contact-info";
 
 const items = [
   "হজ ও উমরাহ সেবা",
   "লাইসেন্স নং ০৮১৬",
   "আফতাবনগর, ঢাকা",
-  "ফোন: 01732548837",
+  `ফোন: ${CONTACT_PHONE}`,
 ];
 
 function Row({ hidden = false }: { hidden?: boolean }) {

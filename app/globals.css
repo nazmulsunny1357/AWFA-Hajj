@@ -22,6 +22,7 @@
 @layer base {
   html:has(.public-site) {
     scroll-behavior: smooth;
+    scroll-padding-bottom: calc(8rem + env(safe-area-inset-bottom));
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -43,6 +44,7 @@
   .public-site {
     font-size: 1.0625rem;
     line-height: 1.6;
+    scroll-padding-bottom: calc(8rem + env(safe-area-inset-bottom));
   }
 }
 
@@ -201,21 +203,6 @@
   }
 }
 
-.pulse-ring {
-  animation: pulse-ring 2.4s var(--ease-sacred) infinite;
-}
-
-@keyframes pulse-ring {
-  0% {
-    transform: scale(1);
-    opacity: 0.55;
-  }
-  100% {
-    transform: scale(1.7);
-    opacity: 0;
-  }
-}
-
 .pulse-dot {
   animation: pulse-dot 1.8s ease-in-out infinite;
 }
@@ -242,7 +229,6 @@
   .marquee-track,
   .shimmer::after,
   .ken-burns,
-  .pulse-ring,
   .pulse-dot {
     animation: none !important;
   }
