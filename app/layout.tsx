@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Hind_Siliguri, Noto_Serif_Bengali } from "next/font/google";
+import { getSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 const serifBengali = Noto_Serif_Bengali({
@@ -17,17 +19,33 @@ const hindSiliguri = Hind_Siliguri({
 });
 
 export const metadata: Metadata = {
-  title: "AWFA Hajj Kafela",
-  description: "আওফা হজ কাফেলার ওয়েবসাইট",
+  metadataBase: new URL(getSiteUrl("/")),
+  title: {
+    default: "আওফা হজ কাফেলা",
+    template: "%s | আওফা হজ কাফেলা",
+  },
+  description:
+    "আফতাবনগর, ঢাকাভিত্তিক আওফা হজ কাফেলার হজ ও উমরাহ যাত্রা-সংক্রান্ত তথ্য।",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const plausibleDomain = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN;
+
   return (
     <html
       lang="bn"
       className={`${serifBengali.variable} ${hindSiliguri.variable} h-full antialiased`}
     >
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        {children}
+        {plausibleDomain ? (
+          <Script
+            src="https://plausible.io/js/script.js"
+            data-domain={plausibleDomain}
+            strategy="afterInteractive"
+          />
+        ) : null}
+      </body>
     </html>
   );
 }

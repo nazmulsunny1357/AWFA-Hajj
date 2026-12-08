@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import type { Metadata } from "next";
 import ChatWidget from "@/components/chat-widget";
 import InquiryForm from "@/components/inquiry-form";
 import LandingHeader from "@/components/landing-header";
@@ -22,8 +23,51 @@ import {
   getActivePackages,
   getPublicSiteSettings,
 } from "@/services/public-content";
+import { CONTACT_PHONE } from "@/components/cta/contact-info";
+import { getSiteUrl } from "@/lib/site-url";
 
 export const revalidate = 60;
+
+const pageTitle = "হজ ও উমরাহ যাত্রায় বিশ্বস্ত সহযোগী";
+const pageDescription =
+  "আওফা হজ কাফেলা, আফতাবনগর, ঢাকা — হজ ও উমরাহ যাত্রা-সংক্রান্ত তথ্য ও যোগাযোগ।";
+const ogImage = getSiteUrl("/images/hero-kaaba-night.png");
+
+export const metadata: Metadata = {
+  title: pageTitle,
+  description: pageDescription,
+  alternates: { canonical: getSiteUrl("/") },
+  openGraph: {
+    title: pageTitle,
+    description: pageDescription,
+    url: getSiteUrl("/"),
+    siteName: "AWFA Hajj Kafela",
+    locale: "bn_BD",
+    type: "website",
+    images: [{ url: ogImage, alt: "পবিত্র কাবা শরিফের ছবি" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: pageTitle,
+    description: pageDescription,
+    images: [ogImage],
+  },
+};
+
+const travelAgencyStructuredData = {
+  "@context": "https://schema.org",
+  "@type": "TravelAgency",
+  name: "AWFA Hajj Kafela",
+  telephone: CONTACT_PHONE,
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "Aftabnagar",
+    addressLocality: "Dhaka",
+    addressCountry: "BD",
+  },
+  url: getSiteUrl("/"),
+  image: ogImage,
+};
 
 export default async function Home() {
   const hasTalbiyahAudio = existsSync(
@@ -44,6 +88,15 @@ export default async function Home() {
 
   return (
     <InquiryForm packages={packages} guides={guides}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(travelAgencyStructuredData).replace(
+            /</g,
+            "\\u003c",
+          ),
+        }}
+      />
       <main className="public-site min-h-screen overflow-clip bg-night font-sans text-ivory">
         <LandingHeader agencyName={agencyName} />
         <LandingHero audioAvailable={hasTalbiyahAudio} />

@@ -6,6 +6,7 @@ import { ContactButton } from "@/components/cta/contact-button";
 import { getWhatsAppHref } from "@/components/cta/contact-info";
 import { FloatingContactCluster } from "@/components/cta/floating-contact-cluster";
 import { WhatsAppIcon } from "@/components/cta/icons";
+import { track } from "@/lib/analytics";
 import {
   useBookingSheet,
   useBookingSheetOpen,
@@ -228,6 +229,7 @@ export default function ChatWidget() {
     : [];
 
   useEffect(() => {
+    if (open) track("chat_opened");
     window.dispatchEvent(
       new CustomEvent("awfa:chat-open-change", { detail: open }),
     );

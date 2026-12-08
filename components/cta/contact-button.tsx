@@ -4,6 +4,7 @@ import type {
   MouseEventHandler,
   ReactNode,
 } from "react";
+import { track } from "@/lib/analytics";
 
 type ContactButtonProps = {
   variant: "primary" | "outline" | "whatsapp" | "call";
@@ -19,7 +20,7 @@ type ContactButtonProps = {
 type ContactLinkProps = ContactButtonProps &
   Pick<AnchorHTMLAttributes<HTMLAnchorElement>, "target" | "rel" | "title"> & {
     href: string;
-    onClick?: never;
+    onClick?: MouseEventHandler<HTMLAnchorElement>;
   };
 
 type ContactActionProps = ContactButtonProps &
@@ -75,6 +76,11 @@ export function ContactButton(props: Props) {
         target={props.target}
         rel={props.rel}
         title={props.title}
+        onClick={(event) => {
+          props.onClick?.(event);
+          if (variant === "call") track("call_click");
+          if (variant === "whatsapp") track("whatsapp_click");
+        }}
         aria-label={ariaLabel ?? labels[variant]}
         aria-hidden={props["aria-hidden"]}
         tabIndex={props.tabIndex}

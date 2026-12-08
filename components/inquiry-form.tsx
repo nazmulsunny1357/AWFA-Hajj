@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { getBookingWhatsAppHref } from "@/components/cta/contact-info";
+import { track } from "@/lib/analytics";
 import type { PublicGuide, PublicPackage } from "@/services/public-content";
 
 type BookingContextValue = {
@@ -199,6 +200,7 @@ export default function InquiryForm({
         return;
       }
 
+      track("booking_submit");
       setStep(4);
       setStatus("idle");
     } catch {

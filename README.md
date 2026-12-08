@@ -48,17 +48,18 @@ reduced motion or Save-Data is enabled; audio pauses when the hero leaves view.
 
 ## Available commands
 
-| Command                | Description                                                              |
-| ---------------------- | ------------------------------------------------------------------------ |
-| `npm run dev`          | Start the development server                                             |
-| `npm run build`        | Create a production build                                                |
-| `npm start`            | Serve the production build                                               |
-| `npm run lint`         | Run ESLint                                                               |
-| `npm run typecheck`    | Check TypeScript types                                                   |
-| `npm run seed`          | Add inactive sample travel records and seed verified chat FAQs |
-| `npm run create-admin` | Create an admin using `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`  |
-| `npm run format`       | Format project files with Prettier                                       |
-| `npm run format:check` | Check formatting without changing files                                  |
+| Command                | Description                                                               |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `npm run dev`          | Start the development server                                              |
+| `npm run build`        | Create a production build                                                 |
+| `npm start`            | Serve the production build                                                |
+| `npm run lint`         | Run ESLint                                                                |
+| `npm run typecheck`    | Check TypeScript types                                                    |
+| `npm test`             | Run Vitest tests (route tests use mocks and require no external services) |
+| `npm run seed`         | Add inactive sample travel records and seed verified chat FAQs            |
+| `npm run create-admin` | Create an admin using `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`   |
+| `npm run format`       | Format project files with Prettier                                        |
+| `npm run format:check` | Check formatting without changing files                                   |
 
 The seed data is explicitly marked as sample-only, uses placeholder dates and
 notes, and is inactive so it cannot be presented as verified travel information.
@@ -75,6 +76,8 @@ bcrypt hash is stored.
 To receive an email for new inquiries, configure `RESEND_API_KEY`,
 `RESEND_FROM_EMAIL`, and `ADMIN_NOTIFY_EMAIL` in `.env.local`. Inquiry
 submissions are saved even when the notification email cannot be sent.
+Set `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` to enable privacy-friendly Plausible
+analytics events; leave it blank to disable analytics. No cookies are used.
 
 ## Admin authentication
 
