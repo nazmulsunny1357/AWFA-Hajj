@@ -9,7 +9,14 @@ import {
 } from "framer-motion";
 import Image from "next/image";
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
-import { BookingTrigger } from "@/components/inquiry-form";
+import { ContactButton } from "@/components/cta/contact-button";
+import {
+  CONTACT_PHONE,
+  CONTACT_PHONE_HREF,
+  getWhatsAppHref,
+} from "@/components/cta/contact-info";
+import { PhoneIcon, WhatsAppIcon } from "@/components/cta/icons";
+import { BookingTrigger, useBookingSheet } from "@/components/inquiry-form";
 import {
   EmptyState,
   SectionHeading,
@@ -212,13 +219,16 @@ function PackageCard({ item }: { item: PublicPackage }) {
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-t from-night/80 via-night/10 to-transparent"
         />
-        <span className="absolute start-3 top-3 flex items-center gap-2 rounded-full bg-night/75 px-3 py-1.5 text-sm font-semibold text-ivory">
-          <span className="relative flex size-2.5">
-            <span className="pulse-dot absolute inset-0 rounded-full bg-gold" />
-            <span className="relative size-2.5 rounded-full bg-gold" />
+        {typeof item.seatsLeft === "number" &&
+        Number.isFinite(item.seatsLeft) ? (
+          <span className="absolute start-3 top-3 flex items-center gap-2 rounded-full bg-night/85 px-3 py-1.5 text-sm font-semibold text-ivory">
+            <span className="relative flex size-2.5">
+              <span className="pulse-dot absolute inset-0 rounded-full bg-gold" />
+              <span className="relative size-2.5 rounded-full bg-gold" />
+            </span>
+            বাকি আসন: {item.seatsLeft.toLocaleString("bn-BD")}টি
           </span>
-          বাকি আসন: {item.seatsLeft.toLocaleString("bn-BD")}টি
-        </span>
+        ) : null}
         <span className="absolute end-3 bottom-3 rounded-full border border-gold/50 bg-night/60 px-3 py-1 text-sm text-gold">
           {item.type === "hajj" ? "হজ" : "উমরাহ"}
         </span>
@@ -235,12 +245,14 @@ function PackageCard({ item }: { item: PublicPackage }) {
         <dl className="flex flex-col gap-3 text-base text-ivory/85">
           <div className="flex items-center justify-between gap-3">
             <dt className="text-ivory/65">প্রস্থান</dt>
-            <dd>{formatDate(item.departure)}</dd>
+            <dd className="text-right text-lg font-semibold text-ivory">
+              {formatDate(item.departure)}
+            </dd>
           </div>
           {item.durationText || item.durationDays ? (
             <div className="flex items-center justify-between gap-3">
               <dt className="text-ivory/65">মেয়াদ</dt>
-              <dd>
+              <dd className="text-right text-lg font-semibold text-ivory">
                 {item.durationText ??
                   `${item.durationDays?.toLocaleString("bn-BD")} দিন`}
               </dd>
@@ -248,22 +260,26 @@ function PackageCard({ item }: { item: PublicPackage }) {
           ) : null}
           <div className="flex items-center justify-between gap-3">
             <dt className="text-ivory/65">ফ্লাইট</dt>
-            <dd>{item.flightType === "direct" ? "সরাসরি" : "আন্তঃযোজন"}</dd>
+            <dd className="text-right text-lg font-semibold text-ivory">
+              {item.flightType === "direct" ? "সরাসরি" : "আন্তঃযোজন"}
+            </dd>
           </div>
           {item.hotelDistance ? (
             <div className="flex items-center justify-between gap-3">
               <dt className="text-ivory/65">হোটেল দূরত্ব</dt>
-              <dd>{item.hotelDistance}</dd>
+              <dd className="text-right text-lg font-semibold text-ivory">
+                {item.hotelDistance}
+              </dd>
             </div>
           ) : null}
         </dl>
-        <p className="mt-auto rounded-xl border border-gold/25 bg-night/40 px-4 py-3 text-base leading-relaxed text-ivory/80">
+        <p className="mt-auto rounded-xl border border-gold/30 bg-night/60 px-4 py-3 text-lg leading-relaxed font-semibold text-ivory">
           {item.price !== undefined
             ? `${item.price.toLocaleString("bn-BD")} টাকা`
             : "মূল্য জানতে কল করুন"}
         </p>
         {item.priceNote ? (
-          <p className="text-sm leading-relaxed text-ivory/70">
+          <p className="text-base leading-relaxed text-ivory/85">
             {item.priceNote}
           </p>
         ) : null}
@@ -272,7 +288,7 @@ function PackageCard({ item }: { item: PublicPackage }) {
           disabled={item.seatsLeft < 1}
           className="flex h-14 items-center justify-center rounded-2xl bg-gold text-lg font-semibold text-night transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {item.seatsLeft < 1 ? "পূর্ণ" : "যোগাযোগ করুন"}
+          {item.seatsLeft < 1 ? "পূর্ণ" : "বুক করুন"}
         </BookingTrigger>
       </div>
     </article>
@@ -336,8 +352,8 @@ export function PackagesSection({ packages }: { packages: PublicPackage[] }) {
                 {packages.map((item, index) => (
                   <span
                     key={item.id}
-                    className={`h-2 w-2 rounded-full bg-ivory/30 transition-transform duration-500 ${
-                      index === active ? "scale-x-[3] bg-gold" : ""
+                    className={`size-3 rounded-full bg-ivory/40 transition-transform duration-500 ${
+                      index === active ? "scale-x-[2.5] bg-gold" : ""
                     }`}
                   />
                 ))}
@@ -688,6 +704,8 @@ export function FaqSection({ faqs }: { faqs: PublicFaq[] }) {
 }
 
 export function FinalCtaSection() {
+  const openBooking = useBookingSheet();
+
   return (
     <section
       id="inquiry"
@@ -707,28 +725,37 @@ export function FinalCtaSection() {
             ফর্ম পূরণ করুন। আমাদের প্রতিনিধি আপনার সঙ্গে যোগাযোগ করবে।
           </p>
           <p className="text-base text-ivory/70">
-            ফোন: 01732548837 · লাইসেন্স নং: 0816 · আফতাবনগর, ঢাকা
+            ফোন: {CONTACT_PHONE} · লাইসেন্স নং: 0816 · আফতাবনগর, ঢাকা
           </p>
         </div>
-        <div className="flex w-full flex-col gap-3 md:w-auto md:flex-row">
-          <a
-            href="tel:+8801732548837"
-            className="flex h-16 items-center justify-center gap-3 rounded-2xl bg-gold px-8 text-xl font-semibold text-night transition-transform hover:scale-[1.02]"
+        <ContactButton
+          variant="primary"
+          size="lg"
+          onClick={() => openBooking()}
+        >
+          বুকিং অনুরোধ শুরু করুন
+        </ContactButton>
+        <div className="flex flex-wrap justify-center gap-3">
+          <ContactButton
+            variant="call"
+            size="lg"
+            href={CONTACT_PHONE_HREF}
+            icon={<PhoneIcon className="size-5" />}
+            aria-label="কল করুন"
           >
-            01732548837
-          </a>
-          <a
-            href="https://wa.me/8801732548837"
+            কল করুন
+          </ContactButton>
+          <ContactButton
+            variant="whatsapp"
+            size="lg"
+            href={getWhatsAppHref()}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex h-16 items-center justify-center gap-3 rounded-2xl border border-gold/50 bg-night/30 px-8 text-xl font-semibold text-ivory transition-colors hover:bg-ivory/10"
+            icon={<WhatsAppIcon className="size-5" />}
           >
-            WhatsApp
-          </a>
+            WhatsApp-এ কথা বলুন
+          </ContactButton>
         </div>
-        <BookingTrigger className="flex min-h-12 items-center text-lg font-medium text-gold underline-offset-4 hover:underline">
-          অথবা বুকিং অনুরোধ শুরু করুন
-        </BookingTrigger>
       </Reveal>
     </section>
   );
@@ -736,7 +763,7 @@ export function FinalCtaSection() {
 
 export function SiteFooter({ agencyName }: { agencyName: string }) {
   return (
-    <footer className="star-pattern border-t border-gold/20 bg-night pt-16 pb-28 text-ivory md:pb-12">
+    <footer className="star-pattern scroll-mb-28 border-t border-gold/20 bg-night pt-16 pb-[calc(8rem+env(safe-area-inset-bottom))] text-ivory">
       <div className="mx-auto grid max-w-[1200px] gap-12 px-5 md:grid-cols-2 md:px-8 lg:grid-cols-[1.2fr_0.8fr_1fr]">
         <div className="flex flex-col gap-5">
           <p className="font-serif text-xl font-semibold text-ivory">
@@ -745,15 +772,10 @@ export function SiteFooter({ agencyName }: { agencyName: string }) {
           <p className="text-base leading-relaxed text-ivory/80">
             হজ লাইসেন্স নং ০৮১৬ · আফতাবনগর, ঢাকা
           </p>
-          <a
-            href="tel:+8801732548837"
-            className="flex min-h-12 items-center gap-3 text-lg font-semibold text-ivory transition-colors hover:text-gold"
-          >
-            <span className="text-gold" aria-hidden="true">
-              ☎
-            </span>
-            01732548837
-          </a>
+          <p className="flex min-h-12 items-center gap-3 text-lg font-semibold text-ivory">
+            <PhoneIcon className="size-5 text-gold" />
+            {CONTACT_PHONE}
+          </p>
         </div>
         <nav aria-label="দ্রুত লিংক" className="flex flex-col gap-2">
           <h2 className="font-serif text-lg font-semibold text-gold">
@@ -786,14 +808,6 @@ export function SiteFooter({ agencyName }: { agencyName: string }) {
             আফতাবনগর, ঢাকা
           </p>
           <p className="text-base text-ivory/80">লাইসেন্স নং ০৮১৬</p>
-          <a
-            href="https://wa.me/8801732548837"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex min-h-12 items-center text-base text-ivory hover:text-gold"
-          >
-            WhatsApp-এ বার্তা পাঠান
-          </a>
         </div>
       </div>
     </footer>

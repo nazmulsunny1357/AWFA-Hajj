@@ -9,10 +9,12 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { getBookingWhatsAppHref } from "@/components/cta/contact-info";
 import type { PublicGuide, PublicPackage } from "@/services/public-content";
 
 type BookingContextValue = {
   openBooking: (packageId?: string, guideId?: string) => void;
+  isOpen: boolean;
 };
 
 const BookingContext = createContext<BookingContextValue | null>(null);
@@ -23,6 +25,14 @@ export function useBookingSheet() {
     throw new Error("useBookingSheet must be used inside InquiryForm");
   }
   return context.openBooking;
+}
+
+export function useBookingSheetOpen() {
+  const context = useContext(BookingContext);
+  if (!context) {
+    throw new Error("useBookingSheetOpen must be used inside InquiryForm");
+  }
+  return context.isOpen;
 }
 
 type InquiryFormProps = {
@@ -197,17 +207,15 @@ export default function InquiryForm({
     }
   }
 
-  const whatsappMessage = [
-    "আসসালামু আলাইকুম, বুকিং নিশ্চিত করতে চাই।",
-    `প্যাকেজ/গ্রুপ: ${packageTitle}`,
-    `গাইড: ${guideTitle}`,
-    `যাত্রী: ${travelers} জন`,
-    `নাম: ${name.trim()}`,
-  ].join("\n");
-  const whatsappUrl = `https://wa.me/8801732548837?text=${encodeURIComponent(whatsappMessage)}`;
+  const whatsappUrl = getBookingWhatsAppHref({
+    packageTitle,
+    guideTitle,
+    travelers,
+    name,
+  });
 
   return (
-    <BookingContext.Provider value={{ openBooking }}>
+    <BookingContext.Provider value={{ openBooking, isOpen }}>
       {children}
       <AnimatePresence>
         {isOpen ? (

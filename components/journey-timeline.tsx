@@ -56,6 +56,50 @@ function Counter({
   );
 }
 
+function JourneyStepImage({
+  src,
+  alt,
+  className,
+  sizes,
+}: {
+  src: string;
+  alt: string;
+  className: string;
+  sizes: string;
+}) {
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className={`relative overflow-hidden bg-emerald/70 ${className}`}>
+      {!loaded && !failed ? (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-br from-emerald via-jade/50 to-night motion-safe:animate-pulse"
+        />
+      ) : null}
+      {failed ? (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 grid place-items-center bg-gradient-to-br from-emerald via-jade/50 to-night text-2xl text-gold"
+        >
+          ✦
+        </div>
+      ) : (
+        <Image
+          src={src}
+          alt={alt}
+          fill
+          sizes={sizes}
+          className={`object-cover transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`}
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+        />
+      )}
+    </div>
+  );
+}
+
 function JourneyDesktop() {
   const ref = useRef<HTMLDivElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
@@ -108,14 +152,19 @@ function JourneyDesktop() {
     <div
       ref={ref}
       className="relative hidden lg:block"
-      style={{ height: `${TOTAL * 55}vh` }}
+      style={{ height: `${TOTAL * 34}vh` }}
     >
-      <div className="sticky top-0 flex h-screen items-center">
-        <div className="mx-auto grid w-full max-w-[1200px] grid-cols-[1.1fr_0.9fr] items-center gap-14 px-8 pt-16">
+      <div className="sticky top-20 flex h-[calc(100svh-5rem)] items-center">
+        <div className="pointer-events-none absolute inset-x-0 top-2 z-20 mx-auto flex max-w-[1200px] justify-end px-8">
+          <div className="glass-strong rounded-full px-4 py-1.5">
+            <Counter active={active} className="text-2xl" />
+          </div>
+        </div>
+        <div className="mx-auto grid w-full max-w-[1200px] grid-cols-2 items-center gap-10 px-8 pt-10">
           <div className="relative">
             <svg
               viewBox="0 0 600 660"
-              className="h-auto max-h-[72vh] w-full"
+              className="h-auto max-h-[65vh] w-full"
               aria-hidden="true"
             >
               <path
@@ -177,7 +226,7 @@ function JourneyDesktop() {
           <div className="flex flex-col gap-6">
             <div className="flex items-end justify-between gap-4">
               <span className="text-base text-ivory/70">হজের ধাপ</span>
-              <Counter active={active} className="text-4xl" />
+              <span className="text-base text-ivory/70">{step.name}</span>
             </div>
             <div
               className="h-1 overflow-hidden rounded-full bg-ivory/10"
@@ -197,15 +246,13 @@ function JourneyDesktop() {
                 transition={{ duration: reducedMotion ? 0 : 0.45, ease: EASE }}
                 className="glass flex flex-col gap-5 rounded-2xl p-5"
               >
-                <div className="relative aspect-[16/9] overflow-hidden rounded-xl">
-                  <Image
-                    src={STEP_IMAGES[active]}
-                    alt={step.name}
-                    fill
-                    sizes="480px"
-                    className="object-cover"
-                  />
-                </div>
+                <JourneyStepImage
+                  key={STEP_IMAGES[active]}
+                  src={STEP_IMAGES[active]}
+                  alt={step.name}
+                  className="aspect-[16/9] w-full rounded-xl"
+                  sizes="480px"
+                />
                 <div className="flex flex-col gap-2 px-1 pb-1">
                   <h3 className="font-serif text-3xl font-semibold text-ivory">
                     {step.name}
@@ -229,7 +276,7 @@ function JourneyDesktop() {
                     }}
                   >
                     <BookingTrigger className="shimmer gold-glow flex h-14 items-center justify-center rounded-2xl bg-gold px-7 text-lg font-semibold text-night">
-                      বুকিং সম্পর্কে জানুন
+                      আপনার হজ্জের সফর শুরু করুন
                     </BookingTrigger>
                   </motion.div>
                 ) : null}
@@ -264,7 +311,7 @@ function JourneyMobile() {
 
   return (
     <div className="flex flex-col gap-8 lg:hidden">
-      <div className="glass-strong sticky top-20 z-10 flex items-center justify-between gap-4 rounded-2xl px-4 py-3">
+      <div className="glass-strong sticky top-[calc(4.5rem+0.5rem)] z-10 flex items-center justify-between gap-4 rounded-2xl px-4 py-3 md:top-[calc(5rem+0.5rem)]">
         <span className="truncate text-base text-ivory">
           <span className="text-ivory/60">ধাপ: </span>
           {journeySteps[active].name}
@@ -325,15 +372,12 @@ function JourneyMobile() {
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <span className="relative size-14 shrink-0 overflow-hidden rounded-xl">
-                    <Image
-                      src={STEP_IMAGES[index]}
-                      alt=""
-                      fill
-                      sizes="56px"
-                      className="object-cover"
-                    />
-                  </span>
+                  <JourneyStepImage
+                    src={STEP_IMAGES[index]}
+                    alt=""
+                    className="size-14 shrink-0 rounded-xl"
+                    sizes="56px"
+                  />
                   <h3 className="font-serif text-xl font-semibold text-ivory">
                     <span className="sr-only">{`ধাপ ${toBn(index + 1)}: `}</span>
                     {step.name}
@@ -347,10 +391,9 @@ function JourneyMobile() {
           );
         })}
       </ol>
-      <div className="flex flex-col items-stretch gap-3 rounded-2xl border border-gold/30 bg-emerald/60 p-5 text-center">
-        <p className="font-serif text-xl text-ivory">আপনার হজের সফর শুরু করুন</p>
-        <BookingTrigger className="shimmer gold-glow flex h-14 items-center justify-center rounded-2xl bg-gold px-7 text-lg font-semibold text-night">
-          বুকিং সম্পর্কে জানুন
+      <div className="flex flex-col items-stretch rounded-2xl border border-gold/30 bg-emerald/60 p-5 text-center">
+        <BookingTrigger className="shimmer gold-glow flex h-14 items-center justify-center rounded-2xl bg-gold px-4 text-base font-semibold text-night sm:text-lg">
+          আপনার হজ্জের সফর শুরু করুন
         </BookingTrigger>
       </div>
     </div>

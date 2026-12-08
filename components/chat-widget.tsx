@@ -2,7 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useBookingSheet } from "@/components/inquiry-form";
+import { ContactButton } from "@/components/cta/contact-button";
+import { getWhatsAppHref } from "@/components/cta/contact-info";
+import { FloatingContactCluster } from "@/components/cta/floating-contact-cluster";
+import { WhatsAppIcon } from "@/components/cta/icons";
+import {
+  useBookingSheet,
+  useBookingSheetOpen,
+} from "@/components/inquiry-form";
 import {
   CHAT_FAQ_ACTION_TYPES,
   CHAT_FAQ_CATEGORIES,
@@ -27,8 +34,6 @@ type ChatMenuItem = {
 };
 
 const HISTORY_KEY = "awfa-chat-history-v1";
-const PHONE_LINK = "tel:+8801732548837";
-const WHATSAPP_LINK = "https://wa.me/8801732548837";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -217,9 +222,16 @@ export default function ChatWidget() {
   const [submitting, setSubmitting] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const openBooking = useBookingSheet();
+  const bookingOpen = useBookingSheetOpen();
   const selectedQuestions = selectedCategory
     ? menuItems.filter((item) => item.category === selectedCategory)
     : [];
+
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("awfa:chat-open-change", { detail: open }),
+    );
+  }, [open]);
 
   useEffect(() => {
     // The widget is rendered only after browser-only state is initialized.
@@ -503,25 +515,6 @@ export default function ChatWidget() {
                         </p>
                       )
                     ) : null}
-                    {message.role === "bot" &&
-                    message.actionType === "show_contact" ? (
-                      <div className="flex gap-2">
-                        <a
-                          href={PHONE_LINK}
-                          className="rounded-lg bg-emerald-900 px-3 py-2 text-xs font-bold text-white"
-                        >
-                          কল করুন
-                        </a>
-                        <a
-                          href={WHATSAPP_LINK}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="rounded-lg border border-emerald-900/20 bg-white px-3 py-2 text-xs font-bold text-emerald-900"
-                        >
-                          WhatsApp
-                        </a>
-                      </div>
-                    ) : null}
                   </div>
                 ))}
                 {submitting ? (
@@ -559,21 +552,18 @@ export default function ChatWidget() {
                 </button>
               </form>
 
-              <footer className="grid grid-cols-2 gap-2 border-t border-stone-100 bg-white p-3">
-                <a
-                  href={PHONE_LINK}
-                  className="grid min-h-10 place-items-center rounded-lg bg-emerald-900 px-2 text-xs font-bold text-white"
-                >
-                  কল করুন
-                </a>
-                <a
-                  href={WHATSAPP_LINK}
+              <footer className="border-t border-stone-100 bg-white p-3">
+                <ContactButton
+                  variant="whatsapp"
+                  href={getWhatsAppHref()}
                   target="_blank"
-                  rel="noreferrer"
-                  className="grid min-h-10 place-items-center rounded-lg border border-emerald-900/20 px-2 text-xs font-bold text-emerald-900"
+                  rel="noopener noreferrer"
+                  size="sm"
+                  icon={<WhatsAppIcon className="size-4" />}
+                  className="w-full rounded-xl px-2 text-sm"
                 >
                   WhatsApp-এ কথা বলুন
-                </a>
+                </ContactButton>
                 <p className="col-span-2 text-center text-xs text-stone-500">
                   তথ্য নিশ্চিত করতে কল করুন
                 </p>
@@ -582,21 +572,11 @@ export default function ChatWidget() {
             document.body,
           )
         : null}
-      <div className="fixed right-4 bottom-4 z-50 flex flex-col items-end gap-3">
-        <div className="flex flex-col items-end gap-2">
-          <span className="rounded-full bg-emerald-950 px-3 py-1 text-xs font-bold text-white shadow">
-            প্রশ্ন আছে?
-          </span>
-          <button
-            type="button"
-            onClick={() => setOpen((current) => !current)}
-            aria-label={open ? "চ্যাট বন্ধ করুন" : "চ্যাট খুলুন"}
-            className="grid h-14 w-14 place-items-center rounded-full bg-emerald-900 text-2xl text-white shadow-lg shadow-emerald-950/20"
-          >
-            {open ? "×" : "?"}
-          </button>
-        </div>
-      </div>
+      <FloatingContactCluster
+        chatOpen={open}
+        bookingOpen={bookingOpen}
+        onToggleChat={() => setOpen((current) => !current)}
+      />
     </>
   );
 }
