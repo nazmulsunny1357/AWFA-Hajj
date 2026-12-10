@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  experimental: {
+    turbopackPluginRuntimeStrategy: "workerThreads",
+  },
+
   turbopack: {
     rules: {
       "*.css": {
