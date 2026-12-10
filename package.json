@@ -16,7 +16,7 @@
     "create-admin": "tsx scripts/create-admin.ts",
     "format": "prettier --write app lib models validators scripts eslint.config.mjs next.config.ts package.json tsconfig.json README.md .prettierrc.json",
     "format:check": "prettier --check app lib models validators scripts eslint.config.mjs next.config.ts package.json tsconfig.json README.md .prettierrc.json",
-    "prepare": "husky"
+    "prepare": "husky || true"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs}": [
