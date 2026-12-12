@@ -77,15 +77,29 @@ const configs: Record<AdminResource, ResourceConfig> = {
       },
       {
         key: "departureDate",
-        label: "যাত্রার তারিখ",
+        label: "যাত্রার তারিখ (ঐচ্ছিক)",
         kind: "date",
-        required: true,
+        optional: true,
+        help: "জানা না থাকলে ফাঁকা রাখুন, সাইটে 'তারিখ শীঘ্রই ঘোষণা' দেখাবে",
       },
       {
         key: "seatsTotal",
-        label: "মোট আসন",
+        label: "মোট আসন (ঐচ্ছিক)",
         kind: "number",
-        required: true,
+        optional: true,
+        help: "জানা না থাকলে ফাঁকা রাখুন, সিট সীমাহীন ধরা হবে",
+      },
+      {
+        key: "tier",
+        label: "প্যাকেজের স্তর",
+        kind: "select",
+        optional: true,
+        options: [
+          { value: "economy", label: "ইকোনমি" },
+          { value: "standard", label: "স্ট্যান্ডার্ড" },
+          { value: "premium", label: "প্রিমিয়াম" },
+          { value: "vip", label: "ভিআইপি" },
+        ],
       },
       {
         key: "flightType",
@@ -122,6 +136,12 @@ const configs: Record<AdminResource, ResourceConfig> = {
         kind: "text",
         optional: true,
       },
+      {
+        key: "durationDays",
+        label: "মেয়াদ (দিন)",
+        kind: "number",
+        optional: true,
+      },
       { key: "airline", label: "বিমান সংস্থা", kind: "text", optional: true },
       {
         key: "flightSchedule",
@@ -136,7 +156,7 @@ const configs: Record<AdminResource, ResourceConfig> = {
         optional: true,
       },
       {
-        key: "makkahHotel.distance",
+        key: "makkahDistance",
         label: "মক্কার হোটেলের দূরত্ব",
         kind: "text",
         optional: true,
@@ -148,9 +168,47 @@ const configs: Record<AdminResource, ResourceConfig> = {
         optional: true,
       },
       {
-        key: "madinahHotel.distance",
+        key: "madinahDistance",
         label: "মদিনার হোটেলের দূরত্ব",
         kind: "text",
+        optional: true,
+      },
+      {
+        key: "minaArafatStay",
+        label: "মিনা ও আরাফাতে অবস্থান",
+        kind: "text",
+        optional: true,
+      },
+      {
+        key: "shiftingType",
+        label: "শিফটিং ব্যবস্থা",
+        kind: "select",
+        optional: true,
+        options: [
+          { value: "shifting", label: "শিফটিং" },
+          { value: "non_shifting", label: "নন-শিফটিং" },
+        ],
+      },
+      {
+        key: "meals",
+        label: "খাবারের বিবরণ",
+        kind: "text",
+        optional: true,
+      },
+      {
+        key: "laundry",
+        label: "লন্ড্রি সুবিধা",
+        kind: "select",
+        optional: true,
+        options: [
+          { value: "true", label: "সুবিধা আছে" },
+          { value: "false", label: "সুবিধা নেই" },
+        ],
+      },
+      {
+        key: "specialServices",
+        label: "বিশেষ সেবা (প্রতি লাইনে একটি)",
+        kind: "array",
         optional: true,
       },
       {
@@ -418,6 +476,12 @@ function dateForField(item: ResourceItem, key: string): unknown {
   if (key === "departureDate") {
     return item.departureDate ?? getPath(item, "dates.departure");
   }
+  if (key === "makkahDistance") {
+    return item.makkahDistance ?? getPath(item, "makkahHotel.distance");
+  }
+  if (key === "madinahDistance") {
+    return item.madinahDistance ?? getPath(item, "madinahHotel.distance");
+  }
   return getPath(item, key);
 }
 
@@ -540,9 +604,6 @@ function draftFromItem(config: ResourceConfig, item?: ResourceItem): Draft {
               : [],
         ];
       }
-      if (value === undefined && field.key === "flightType") {
-        return [field.key, "transit"];
-      }
       if (value === undefined && field.key === "inclusionsOther") {
         return [field.key, ""];
       }
@@ -579,6 +640,14 @@ function payloadFromDraft(
   for (const field of config.fields) {
     if (field.key === "inclusionsOther") continue;
     const raw = draft[field.key];
+    if (field.key === "laundry") {
+      if (raw === "true" || raw === "false") {
+        setPath(result, field.key, raw === "true");
+      } else if (resource === "packages") {
+        setPath(result, field.key, "");
+      }
+      continue;
+    }
     if (field.kind === "boolean") {
       setPath(result, field.key, raw === true);
       continue;
@@ -591,8 +660,31 @@ function payloadFromDraft(
       if (typeof raw === "string") setPath(result, field.key, raw.trim());
       continue;
     }
-    if (typeof raw !== "string" || (field.optional && raw.trim() === ""))
+    if (typeof raw !== "string") continue;
+    if (field.optional && raw.trim() === "") {
+      if (
+        resource === "packages" &&
+        (field.key === "departureDate" || field.key === "seatsTotal")
+      ) {
+        setPath(result, field.key, "");
+      } else if (
+        resource === "packages" &&
+        [
+          "tier",
+          "durationDays",
+          "makkahDistance",
+          "madinahDistance",
+          "minaArafatStay",
+          "shiftingType",
+          "meals",
+        ].includes(field.key)
+      ) {
+        setPath(result, field.key, "");
+      } else if (resource === "packages" && field.key === "specialServices") {
+        setPath(result, field.key, []);
+      }
       continue;
+    }
     let value: unknown = raw.trim();
     if (field.kind === "number") {
       value = Number(raw);
@@ -654,14 +746,17 @@ function validateDraft(config: ResourceConfig, draft: Draft): FieldErrors {
       errors[field.key] = "সঠিক সংখ্যা লিখুন।";
     } else if (
       field.kind === "number" &&
-      ((field.key === "seatsTotal" &&
-        (!Number.isInteger(Number(value)) || Number(value) < 0)) ||
+      ((["seatsTotal", "durationDays"].includes(field.key) &&
+        (!Number.isInteger(Number(value)) ||
+          Number(value) < (field.key === "durationDays" ? 1 : 0))) ||
         (field.key === "price" && Number(value) < 0))
     ) {
       errors[field.key] =
         field.key === "price"
           ? "মূল্য শূন্যের কম হতে পারবে না।"
-          : "শূন্য বা তার বেশি পূর্ণসংখ্যা লিখুন।";
+          : field.key === "durationDays"
+            ? "১ বা তার বেশি পূর্ণসংখ্যা লিখুন।"
+            : "শূন্য বা তার বেশি পূর্ণসংখ্যা লিখুন।";
     } else if (
       field.kind === "date" &&
       Number.isNaN(new Date(value).getTime())
@@ -685,10 +780,11 @@ function validateDraft(config: ResourceConfig, draft: Draft): FieldErrors {
 
 function packageDate(item: ResourceItem): string {
   const raw = item.departureDate ?? getPath(item, "dates.departure");
-  if (typeof raw !== "string" && !(raw instanceof Date)) return "তারিখ নেই";
+  if (typeof raw !== "string" && !(raw instanceof Date))
+    return "তারিখ শীঘ্রই ঘোষণা";
   const date = new Date(raw);
   return Number.isNaN(date.getTime())
-    ? "তারিখ নেই"
+    ? "তারিখ শীঘ্রই ঘোষণা"
     : new Intl.DateTimeFormat("bn-BD", {
         day: "numeric",
         month: "short",
@@ -704,12 +800,9 @@ function packageDateValue(item: ResourceItem): number {
   return Number.isNaN(timestamp) ? Number.MAX_SAFE_INTEGER : timestamp;
 }
 
-function packageSeatsLeft(item: ResourceItem): number {
-  return typeof item.seatsLeft === "number"
-    ? item.seatsLeft
-    : typeof item.seatsTotal === "number"
-      ? item.seatsTotal
-      : 0;
+function packageSeatsLeft(item: ResourceItem): number | undefined {
+  if (typeof item.seatsTotal !== "number") return undefined;
+  return typeof item.seatsLeft === "number" ? item.seatsLeft : item.seatsTotal;
 }
 
 export default function ResourceManager({
@@ -1129,6 +1222,7 @@ export default function ResourceManager({
       <div className="grid w-full grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
         {visibleItems.map((item) => {
           const answered = item.status === "answered";
+          const packageSeats = packageSeatsLeft(item);
           return (
             <article
               key={item._id}
@@ -1155,8 +1249,10 @@ export default function ResourceManager({
                 </h2>
                 {resource === "packages" ? (
                   <p className="mt-1 text-sm break-words text-stone-600">
-                    {packageDate(item)} · বাকি আসন:{" "}
-                    {packageSeatsLeft(item).toLocaleString("bn-BD")}টি
+                    {packageDate(item)} ·{" "}
+                    {packageSeats === undefined
+                      ? "সিট সীমাহীন"
+                      : `বাকি আসন: ${packageSeats.toLocaleString("bn-BD")}টি`}
                   </p>
                 ) : (
                   <p className="mt-1 text-sm break-words text-stone-600">

@@ -20,10 +20,10 @@ import {
   getActiveFaqs,
   getActiveGalleryItems,
   getActiveGuides,
-  getActivePackages,
+  getActivePackagesForHomepage,
   getPublicSiteSettings,
 } from "@/services/public-content";
-import { CONTACT_PHONE } from "@/components/cta/contact-info";
+import { CALL_PHONE_E164 } from "@/components/cta/contact-info";
 import { getSiteUrl } from "@/lib/site-url";
 
 export const revalidate = 60;
@@ -34,7 +34,7 @@ const pageDescription =
 const ogImage = getSiteUrl("/images/hero-kaaba-night.png");
 
 export const metadata: Metadata = {
-  title: pageTitle,
+  title: { absolute: "আওফা হজ্জ কাফেলা | হজ্জ ও ওমরাহ সেবা" },
   description: pageDescription,
   alternates: { canonical: getSiteUrl("/") },
   openGraph: {
@@ -58,7 +58,7 @@ const travelAgencyStructuredData = {
   "@context": "https://schema.org",
   "@type": "TravelAgency",
   name: "AWFA Hajj Kafela",
-  telephone: CONTACT_PHONE,
+  telephone: CALL_PHONE_E164,
   address: {
     "@type": "PostalAddress",
     streetAddress: "Aftabnagar",
@@ -73,8 +73,8 @@ export default async function Home() {
   const hasTalbiyahAudio = existsSync(
     join(process.cwd(), "public", "talbiyah.mp3"),
   );
-  const [packages, guides, gallery, faqs, settings] = await Promise.all([
-    getActivePackages(),
+  const [packageResult, guides, gallery, faqs, settings] = await Promise.all([
+    getActivePackagesForHomepage(),
     getActiveGuides(),
     getActiveGalleryItems(),
     getActiveFaqs(),
@@ -87,7 +87,7 @@ export default async function Home() {
       : "আওফা হজ কাফেলা";
 
   return (
-    <InquiryForm packages={packages} guides={guides}>
+    <InquiryForm packages={packageResult.packages} guides={guides}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -102,7 +102,10 @@ export default async function Home() {
         <LandingHero audioAvailable={hasTalbiyahAudio} />
         <TrustMarquee />
         <ServicesSection />
-        <PackagesSection packages={packages} />
+        <PackagesSection
+          packages={packageResult.packages}
+          error={packageResult.error}
+        />
         <JourneyTimeline />
         <GuidesSection guides={guides} />
         <GallerySection gallery={gallery} />

@@ -3,9 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ContactButton } from "@/components/cta/contact-button";
-import { getWhatsAppHref } from "@/components/cta/contact-info";
+import {
+  CALL_PHONE_HREF,
+  getWhatsAppHref,
+} from "@/components/cta/contact-info";
 import { FloatingContactCluster } from "@/components/cta/floating-contact-cluster";
-import { WhatsAppIcon } from "@/components/cta/icons";
+import { PhoneIcon, WhatsAppIcon } from "@/components/cta/icons";
 import { track } from "@/lib/analytics";
 import {
   useBookingSheet,
@@ -52,8 +55,8 @@ function isPublicPackage(value: unknown): value is PublicPackage {
     typeof value.id === "string" &&
     typeof value.title === "string" &&
     (value.type === "hajj" || value.type === "umrah") &&
-    typeof value.departure === "string" &&
-    typeof value.return === "string" &&
+    (value.departure === undefined || typeof value.departure === "string") &&
+    (value.return === undefined || typeof value.return === "string") &&
     (value.durationDays === undefined ||
       typeof value.durationDays === "number") &&
     (value.durationText === undefined ||
@@ -64,8 +67,8 @@ function isPublicPackage(value: unknown): value is PublicPackage {
     isStringArray(value.inclusions) &&
     (value.price === undefined || typeof value.price === "number") &&
     (value.priceNote === undefined || typeof value.priceNote === "string") &&
-    typeof value.seatsTotal === "number" &&
-    typeof value.seatsLeft === "number" &&
+    (value.seatsTotal === undefined || typeof value.seatsTotal === "number") &&
+    (value.seatsLeft === undefined || typeof value.seatsLeft === "number") &&
     isStringArray(value.guideIds)
   );
 }
@@ -114,12 +117,15 @@ function isChatMessage(value: unknown): value is ChatMessage {
   );
 }
 
-function formatDate(value: string) {
+function formatDate(value?: string) {
+  if (!value) return "তারিখ শীঘ্রই ঘোষণা";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "তারিখ শীঘ্রই ঘোষণা";
   return new Intl.DateTimeFormat("bn-BD", {
     day: "numeric",
     month: "long",
     year: "numeric",
-  }).format(new Date(value));
+  }).format(date);
 }
 
 function PackageCard({
@@ -146,10 +152,13 @@ function PackageCard({
             <dd>{item.durationText ?? `${item.durationDays} দিন`}</dd>
           </div>
         ) : null}
-        <div className="flex justify-between gap-2">
-          <dt>অবশিষ্ট আসন</dt>
-          <dd>{item.seatsLeft}</dd>
-        </div>
+        {typeof item.seatsTotal === "number" &&
+        typeof item.seatsLeft === "number" ? (
+          <div className="flex justify-between gap-2">
+            <dt>অবশিষ্ট আসন</dt>
+            <dd>{item.seatsLeft}</dd>
+          </div>
+        ) : null}
       </dl>
       <p className="mt-2 text-xs leading-5">
         {item.price !== undefined
@@ -161,11 +170,19 @@ function PackageCard({
       ) : null}
       <button
         type="button"
-        disabled={item.seatsLeft < 1}
+        disabled={
+          typeof item.seatsTotal === "number" &&
+          typeof item.seatsLeft === "number" &&
+          item.seatsLeft < 1
+        }
         onClick={() => onBook(item.id)}
         className="mt-3 w-full rounded-lg bg-emerald-900 px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {item.seatsLeft < 1 ? "পূর্ণ" : "বুক করুন"}
+        {typeof item.seatsTotal === "number" &&
+        typeof item.seatsLeft === "number" &&
+        item.seatsLeft < 1
+          ? "পূর্ণ"
+          : "বুক করুন"}
       </button>
     </article>
   );
@@ -566,9 +583,16 @@ export default function ChatWidget() {
                 >
                   WhatsApp-এ কথা বলুন
                 </ContactButton>
-                <p className="col-span-2 text-center text-xs text-stone-500">
-                  তথ্য নিশ্চিত করতে কল করুন
-                </p>
+                <ContactButton
+                  variant="call"
+                  href={CALL_PHONE_HREF}
+                  size="sm"
+                  icon={<PhoneIcon className="size-4" />}
+                  aria-label="কল করুন"
+                  className="mt-2 w-full rounded-xl px-2 text-sm"
+                >
+                  কল করুন
+                </ContactButton>
               </footer>
             </section>,
             document.body,

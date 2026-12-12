@@ -46,7 +46,7 @@ const sizes = {
 };
 
 const labels = {
-  primary: "বুকিং অনুরোধ শুরু করুন",
+  primary: "বুক করুন",
   outline: "যোগাযোগ করুন",
   whatsapp: "WhatsApp-এ কথা বলুন",
   call: "ফোনে যোগাযোগ করুন",

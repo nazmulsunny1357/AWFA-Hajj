@@ -208,11 +208,17 @@ export async function createAdminResource(
         {
           item: await Package.create({
             ...parsed.data,
-            dates: {
-              ...parsed.data.dates,
-              departure: parsed.data.departureDate,
-            },
-            seatsLeft: parsed.data.seatsTotal,
+            ...(parsed.data.departureDate
+              ? {
+                  dates: {
+                    ...parsed.data.dates,
+                    departure: parsed.data.departureDate,
+                  },
+                }
+              : {}),
+            ...(parsed.data.seatsTotal !== undefined
+              ? { seatsLeft: parsed.data.seatsTotal }
+              : {}),
           }),
         },
         201,
@@ -278,15 +284,26 @@ export async function updateAdminResource(
       if (!parsed.success) return badRequest("প্রদত্ত তথ্য সঠিক নয়");
       const item = await Package.findById(id);
       if (!item) return notFoundResponse();
-      const departureDate =
-        parsed.data.departureDate ??
-        item.departureDate ??
-        item.dates?.departure;
-      if (!departureDate) return badRequest("যাত্রার তারিখ দিতে হবে");
+      const hasDepartureDate = Object.hasOwn(parsed.data, "departureDate");
+      const departureDate = hasDepartureDate
+        ? parsed.data.departureDate
+        : (item.departureDate ?? item.dates?.departure);
+      const hasSeatsTotal = Object.hasOwn(parsed.data, "seatsTotal");
+      const seatsTotal = hasSeatsTotal
+        ? parsed.data.seatsTotal
+        : item.seatsTotal;
+      const seatsLeft =
+        seatsTotal === undefined
+          ? undefined
+          : (parsed.data.seatsLeft ??
+            item.seatsLeft ??
+            (hasSeatsTotal ? seatsTotal : undefined));
       const merged = packageSchema.safeParse({
         ...item.toObject(),
         ...parsed.data,
         departureDate,
+        seatsTotal,
+        seatsLeft,
         guideIds:
           parsed.data.guideIds ?? item.guideIds.map((id) => id.toString()),
       });
@@ -296,11 +313,17 @@ export async function updateAdminResource(
       item.set({
         ...parsed.data,
         departureDate,
-        dates: {
-          ...item.dates,
-          ...parsed.data.dates,
-          departure: departureDate,
-        },
+        seatsTotal,
+        seatsLeft,
+        ...(hasDepartureDate
+          ? {
+              dates: {
+                ...item.dates,
+                ...parsed.data.dates,
+                departure: departureDate,
+              },
+            }
+          : {}),
       });
       await item.save();
       return ok({ item: item.toObject() });

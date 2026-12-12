@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import AdminShell from "@/components/admin/admin-shell";
 
 export const metadata: Metadata = {
-  title: "প্রশাসন | AWFA Hajj Kafela",
+  title: { absolute: "AWFA Hajj Kafela" },
   robots: { index: false, follow: false },
 };
 

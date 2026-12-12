@@ -22,15 +22,8 @@ export const chatFaqs = [
   {
     category: "আমাদের সম্পর্কে",
     question: "যোগাযোগের ফোন নম্বর কী?",
-    answer: "01732548837 নম্বরে যোগাযোগ করুন।",
-    keywords: [
-      "ফোন",
-      "নম্বর",
-      "যোগাযোগ",
-      "মোবাইল",
-      "phone",
-      "contact number",
-    ],
+    answer: "০১৫৫৮-১৫৩৯১৬ নম্বরে যোগাযোগ করুন।",
+    keywords: ["ফোন", "নম্বর", "যোগাযোগ", "মোবাইল", "phone", "contact number"],
     order: 2,
     isActive: true,
     actionType: "show_contact",
@@ -91,7 +84,7 @@ export const chatFaqs = [
   {
     category: "প্যাকেজ ও বুকিং",
     question: "কীভাবে বুকিং করব?",
-    answer: "বুকিং অনুরোধ শুরু করতে নিচের বোতামটি চাপুন।",
+    answer: "বুক করতে নিচের বোতামটি চাপুন।",
     keywords: ["বুকিং", "বুক", "নিবন্ধন", "booking", "book"],
     order: 2,
     isActive: true,

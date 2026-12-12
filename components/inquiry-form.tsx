@@ -139,7 +139,9 @@ export default function InquiryForm({
   function continueToGuide() {
     if (
       (!selectedPackageId && !isMonthlyGroup) ||
-      selectedPackage?.seatsLeft === 0
+      (typeof selectedPackage?.seatsTotal === "number" &&
+        typeof selectedPackage.seatsLeft === "number" &&
+        selectedPackage.seatsLeft < 1)
     ) {
       return;
     }
@@ -253,7 +255,7 @@ export default function InquiryForm({
                     id="booking-title"
                     className="mt-1 text-2xl font-bold text-emerald-950"
                   >
-                    {step === 4 ? "আমরা শীঘ্রই নিশ্চিত করব" : "বুকিং অনুরোধ"}
+                    {step === 4 ? "আমরা শীঘ্রই নিশ্চিত করব" : "বুক করুন"}
                   </h2>
                 </div>
                 <button
@@ -302,7 +304,10 @@ export default function InquiryForm({
                       </h3>
                       <div className="grid max-h-[45dvh] gap-3 overflow-y-auto pr-1">
                         {packages.map((item) => {
-                          const isFull = item.seatsLeft < 1;
+                          const isFull =
+                            typeof item.seatsTotal === "number" &&
+                            typeof item.seatsLeft === "number" &&
+                            item.seatsLeft < 1;
                           const isSelected =
                             selectedPackageId === item.id && !isMonthlyGroup;
                           return (
@@ -330,8 +335,11 @@ export default function InquiryForm({
                                 ) : null}
                               </span>
                               <span className="mt-1 block text-sm text-stone-600">
-                                {item.type === "umrah" ? "উমরাহ" : "হজ"} ·{" "}
-                                {item.seatsLeft}টি আসন
+                                {item.type === "umrah" ? "উমরাহ" : "হজ"}
+                                {typeof item.seatsTotal === "number" &&
+                                typeof item.seatsLeft === "number"
+                                  ? ` · ${item.seatsLeft}টি আসন`
+                                  : ""}
                               </span>
                             </button>
                           );
@@ -494,7 +502,11 @@ export default function InquiryForm({
                             required
                             type="number"
                             min={1}
-                            max={selectedPackage?.seatsLeft || undefined}
+                            max={
+                              typeof selectedPackage?.seatsTotal === "number"
+                                ? selectedPackage.seatsLeft || undefined
+                                : undefined
+                            }
                             className="h-12 rounded-xl border border-emerald-950/15 bg-white px-4 outline-none focus:border-emerald-700"
                           />
                         </label>

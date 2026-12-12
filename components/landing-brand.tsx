@@ -23,13 +23,13 @@ export function Brand({
   agencyName?: string;
 }) {
   return (
-    <span className="flex items-center gap-2.5 md:gap-3">
-      <StarMark className="size-9 shrink-0 text-gold md:size-10" />
-      <span className="flex flex-col leading-tight whitespace-nowrap">
-        <span className="font-serif text-lg font-semibold text-ivory md:text-xl">
+    <span className="flex min-w-0 items-center gap-2 md:gap-3">
+      <StarMark className="size-8 shrink-0 text-gold md:size-8 lg:size-10" />
+      <span className="flex min-w-0 flex-col leading-tight whitespace-nowrap">
+        <span className="truncate font-serif text-base font-semibold text-ivory lg:text-xl">
           {agencyName}
         </span>
-        <span className="text-[11px] tracking-[0.14em] text-gold uppercase md:text-xs md:tracking-[0.18em]">
+        <span className="text-[10px] tracking-[0.12em] text-gold uppercase max-[399px]:hidden md:text-xs md:tracking-[0.1em] lg:tracking-[0.18em]">
           AWFA Tours &amp; Travels
         </span>
       </span>
