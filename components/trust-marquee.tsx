@@ -1,11 +1,11 @@
 import { StarMark } from "@/components/landing-brand";
-import { CONTACT_PHONE } from "@/components/cta/contact-info";
+import { CALL_PHONE_DISPLAY } from "@/components/cta/contact-info";
 
 const items = [
   "হজ ও উমরাহ সেবা",
   "লাইসেন্স নং ০৮১৬",
   "আফতাবনগর, ঢাকা",
-  `ফোন: ${CONTACT_PHONE}`,
+  `ফোন: ${CALL_PHONE_DISPLAY}`,
 ];
 
 function Row({ hidden = false }: { hidden?: boolean }) {
@@ -29,6 +29,7 @@ function Row({ hidden = false }: { hidden?: boolean }) {
 export default function TrustMarquee() {
   return (
     <section
+      id="contact-strip"
       aria-label="যোগাযোগ ও পরিচিতি"
       className="relative overflow-hidden border-y border-gold/25 bg-emerald py-5"
     >

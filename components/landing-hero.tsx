@@ -136,7 +136,7 @@ export default function LandingHero({
 
       <motion.div
         style={{ y: contentY, opacity: contentOpacity }}
-        className="mx-auto grid w-full max-w-[1200px] items-center gap-5 px-5 pt-24 pb-8 md:gap-12 md:px-8 md:pt-28 md:pb-16 lg:grid-cols-[1.15fr_0.85fr]"
+        className="mx-auto grid w-full max-w-[1200px] items-center gap-5 px-5 pt-24 pb-28 md:gap-12 md:px-8 md:pt-28 md:pb-16 lg:grid-cols-[1.15fr_0.85fr]"
       >
         <div className="flex flex-col items-start gap-5 md:gap-7">
           <motion.span

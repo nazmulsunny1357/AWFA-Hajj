@@ -7,14 +7,23 @@ const optionalText = z.preprocess(
   blankToUndefined,
   z.string().trim().optional(),
 );
+const optionalTier = z.preprocess(
+  blankToUndefined,
+  z.enum(["economy", "standard", "premium", "vip"]).optional(),
+);
+const optionalShiftingType = z.preprocess(
+  blankToUndefined,
+  z.enum(["shifting", "non_shifting"]).optional(),
+);
+const optionalBoolean = z.preprocess(blankToUndefined, z.boolean().optional());
 const optionalNumber = z.preprocess(
   blankToUndefined,
   z.coerce.number().finite().optional(),
 );
 const optionalDate = z.preprocess(blankToUndefined, z.coerce.date().optional());
-const requiredSeatsTotal = z.preprocess(
+const optionalSeatsTotal = z.preprocess(
   blankToUndefined,
-  z.coerce.number().int().min(0),
+  z.coerce.number().int().min(0).optional(),
 );
 
 const legacyDatesSchema = z
@@ -34,9 +43,10 @@ const hotelSchema = z
 export const packageFieldsSchema = z.object({
   title: nonEmptyString,
   type: z.enum(["umrah", "hajj"]),
-  departureDate: z.coerce.date(),
-  flightType: z.enum(["direct", "transit"]).default("transit"),
-  seatsTotal: requiredSeatsTotal,
+  tier: optionalTier,
+  departureDate: optionalDate,
+  flightType: z.enum(["direct", "transit"]),
+  seatsTotal: optionalSeatsTotal,
   price: optionalNumber.pipe(z.number().nonnegative().optional()),
   priceNote: optionalText,
   returnNote: optionalText,
@@ -55,13 +65,23 @@ export const packageFieldsSchema = z.object({
   isActive: z.boolean().default(true),
   dates: legacyDatesSchema,
   durationDays: optionalNumber.pipe(z.number().int().min(1).optional()),
+  makkahDistance: optionalText,
+  madinahDistance: optionalText,
+  minaArafatStay: optionalText,
+  shiftingType: optionalShiftingType,
+  meals: optionalText,
+  laundry: optionalBoolean,
+  specialServices: z.array(nonEmptyString).optional(),
   hotelDistance: optionalText,
   seatsLeft: optionalNumber.pipe(z.number().int().min(0).optional()),
   order: optionalNumber.pipe(z.number().int().optional()),
 });
 
 export const packageSchema = packageFieldsSchema.refine(
-  (pkg) => pkg.seatsLeft === undefined || pkg.seatsLeft <= pkg.seatsTotal,
+  (pkg) =>
+    pkg.seatsTotal === undefined ||
+    pkg.seatsLeft === undefined ||
+    pkg.seatsLeft <= pkg.seatsTotal,
   {
     message: "Remaining seats cannot exceed total seats",
     path: ["seatsLeft"],

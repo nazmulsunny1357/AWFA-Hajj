@@ -92,6 +92,23 @@ describe("POST /api/inquiries", () => {
     expect(Inquiry.create).not.toHaveBeenCalled();
   });
 
+  it("accepts package inquiries when no seat capacity is specified", async () => {
+    vi.mocked(Package.findById).mockReturnValue({
+      select: () => ({
+        lean: () =>
+          Promise.resolve({
+            isActive: true,
+            title: "উমরাহ প্যাকেজ",
+          }),
+      }),
+    } as never);
+
+    const response = await POST(requestWith(submission({ packageId: id })));
+
+    expect(response.status).toBe(201);
+    expect(Inquiry.create).toHaveBeenCalledOnce();
+  });
+
   it("rejects a guide whose capacity is already full", async () => {
     vi.mocked(Guide.findById).mockReturnValue({
       select: () => ({

@@ -91,6 +91,17 @@
     0 18px 60px -24px color-mix(in oklab, var(--gold) 55%, transparent);
 }
 
+.floating-contact-control {
+  transition:
+    transform 150ms var(--ease-sacred),
+    color 200ms ease,
+    background-color 200ms ease;
+}
+
+.floating-contact-control:active {
+  transform: scale(0.96);
+}
+
 .text-gold-gradient {
   background: linear-gradient(
     100deg,
@@ -246,8 +257,16 @@
   .shimmer::after,
   .ken-burns,
   .pulse-dot,
-  .talbiyah-attention {
+  .talbiyah-attention,
+  .floating-contact-control,
+  .floating-contact-label,
+  .floating-contact-tooltip {
     animation: none !important;
+    transition: none !important;
+  }
+
+  .floating-contact-control:active {
+    transform: none;
   }
 
   .particle {

@@ -11,19 +11,35 @@ export type PublicPackage = {
   id: string;
   title: string;
   type: "hajj" | "umrah";
-  departure: string;
-  return: string;
+  departure?: string;
+  return?: string;
+  returnNote?: string;
+  tier?: "economy" | "standard" | "premium" | "vip";
   durationDays?: number;
   durationText?: string;
   hotelDistance?: string;
+  makkahDistance?: string;
+  madinahDistance?: string;
+  minaArafatStay?: string;
+  shiftingType?: "shifting" | "non_shifting";
   makkahHotel?: { name?: string; distance?: string };
   madinahHotel?: { name?: string; distance?: string };
   flightType: "direct" | "transit";
+  meals?: string;
+  laundry?: boolean;
+  specialServices?: string[];
+  mealIncluded?: boolean;
+  airline?: string;
+  flightSchedule?: string;
+  muallim?: string;
+  luggage?: string;
   inclusions: string[];
+  exclusions?: string;
+  note?: string;
   price?: number;
   priceNote?: string;
-  seatsTotal: number;
-  seatsLeft: number;
+  seatsTotal?: number;
+  seatsLeft?: number;
   guideIds: string[];
 };
 
@@ -70,17 +86,34 @@ type LeanPackage = {
   type: "hajj" | "umrah";
   departureDate?: Date;
   dates?: { departure?: Date; return?: Date };
+  returnNote?: string;
+  tier?: "economy" | "standard" | "premium" | "vip";
   durationDays?: number;
   durationText?: string;
   hotelDistance?: string;
+  makkahDistance?: string;
+  madinahDistance?: string;
+  minaArafatStay?: string;
+  shiftingType?: "shifting" | "non_shifting";
   makkahHotel?: { name?: string; distance?: string };
   madinahHotel?: { name?: string; distance?: string };
   flightType: "direct" | "transit";
+  meals?: string;
+  laundry?: boolean;
+  specialServices?: string[];
+  mealIncluded?: boolean;
+  airline?: string;
+  flightSchedule?: string;
+  muallim?: string;
+  luggage?: string;
   inclusions: string[];
+  exclusions?: string;
+  note?: string;
   price?: number;
   priceNote?: string;
-  seatsTotal: number;
-  seatsLeft: number;
+  seatsTotal?: number;
+  seatsLeft?: number;
+  order?: number;
   guideIds: Array<{ toString(): string }>;
 };
 
@@ -131,46 +164,114 @@ async function withFallback<T>(
   }
 }
 
-export function getActivePackages(): Promise<PublicPackage[]> {
-  return withFallback(
-    "packages",
-    async () => {
-      await connectToDatabase();
-      const items = (await Package.find({ isActive: true })
-        .sort({ order: 1, departureDate: 1, "dates.departure": 1 })
-        .lean()) as LeanPackage[];
+async function loadActivePackages(
+  sortByDeparture = true,
+): Promise<PublicPackage[]> {
+  await connectToDatabase();
+  const items = (await Package.find({ isActive: true })
+    .sort({ order: 1 })
+    .lean()) as LeanPackage[];
 
-      return items.flatMap((item) => {
-        const departure = item.departureDate ?? item.dates?.departure;
-        if (!departure) return [];
-        const hotelDistance =
-          item.hotelDistance ??
-          [item.makkahHotel?.distance, item.madinahHotel?.distance]
-            .filter((distance): distance is string => Boolean(distance))
-            .join(" / ");
-        return [
-          {
-            id: item._id.toString(),
-            title: item.title,
-            type: item.type,
-            departure: departure.toISOString(),
-            return: (item.dates?.return ?? departure).toISOString(),
-            durationDays: item.durationDays,
-            durationText: item.durationText,
-            hotelDistance: hotelDistance || undefined,
-            flightType: item.flightType,
-            inclusions: item.inclusions,
-            price: item.price,
-            priceNote: item.priceNote,
-            seatsTotal: item.seatsTotal,
-            seatsLeft: item.seatsLeft,
-            guideIds: item.guideIds.map((id) => id.toString()),
-          },
-        ];
-      });
-    },
-    [],
-  );
+  const orderDifference = (first: LeanPackage, second: LeanPackage) =>
+    (first.order ?? 0) - (second.order ?? 0);
+  const departureTime = (item: LeanPackage) => {
+    const departure = item.departureDate ?? item.dates?.departure;
+    const time = departure?.getTime();
+    return time !== undefined && Number.isFinite(time) ? time : undefined;
+  };
+
+  if (sortByDeparture) {
+    items.sort((first, second) => {
+      const firstTime = departureTime(first);
+      const secondTime = departureTime(second);
+      if (firstTime !== undefined && secondTime !== undefined) {
+        return firstTime - secondTime || orderDifference(first, second);
+      }
+      if (firstTime !== undefined) return -1;
+      if (secondTime !== undefined) return 1;
+      return orderDifference(first, second);
+    });
+  }
+
+  return items.map((item) => {
+    const rawDeparture = item.departureDate ?? item.dates?.departure;
+    const departure =
+      rawDeparture && Number.isFinite(rawDeparture.getTime())
+        ? rawDeparture
+        : undefined;
+    const returnDate = item.dates?.return;
+    const validReturnDate =
+      returnDate && Number.isFinite(returnDate.getTime())
+        ? returnDate
+        : undefined;
+    const hotelDistance =
+      item.hotelDistance ??
+      [item.makkahHotel?.distance, item.madinahHotel?.distance]
+        .filter((distance): distance is string => Boolean(distance))
+        .join(" / ");
+    return {
+      id: item._id.toString(),
+      title: item.title,
+      type: item.type,
+      ...(departure ? { departure: departure.toISOString() } : {}),
+      ...(validReturnDate ? { return: validReturnDate.toISOString() } : {}),
+      ...(item.returnNote ? { returnNote: item.returnNote } : {}),
+      ...(item.tier ? { tier: item.tier } : {}),
+      durationDays: item.durationDays,
+      durationText: item.durationText,
+      hotelDistance: hotelDistance || undefined,
+      ...((item.makkahDistance ?? item.makkahHotel?.distance)
+        ? {
+            makkahDistance: item.makkahDistance ?? item.makkahHotel?.distance,
+          }
+        : {}),
+      ...((item.madinahDistance ?? item.madinahHotel?.distance)
+        ? {
+            madinahDistance:
+              item.madinahDistance ?? item.madinahHotel?.distance,
+          }
+        : {}),
+      ...(item.minaArafatStay ? { minaArafatStay: item.minaArafatStay } : {}),
+      ...(item.shiftingType ? { shiftingType: item.shiftingType } : {}),
+      ...(item.makkahHotel ? { makkahHotel: item.makkahHotel } : {}),
+      ...(item.madinahHotel ? { madinahHotel: item.madinahHotel } : {}),
+      flightType: item.flightType,
+      ...(item.meals ? { meals: item.meals } : {}),
+      ...(item.laundry !== undefined ? { laundry: item.laundry } : {}),
+      ...(item.specialServices
+        ? { specialServices: item.specialServices }
+        : {}),
+      mealIncluded: item.mealIncluded,
+      airline: item.airline,
+      flightSchedule: item.flightSchedule,
+      muallim: item.muallim,
+      luggage: item.luggage,
+      inclusions: item.inclusions ?? [],
+      ...(item.exclusions ? { exclusions: item.exclusions } : {}),
+      ...(item.note ? { note: item.note } : {}),
+      price: item.price,
+      priceNote: item.priceNote,
+      ...(item.seatsTotal !== undefined ? { seatsTotal: item.seatsTotal } : {}),
+      ...(item.seatsLeft !== undefined ? { seatsLeft: item.seatsLeft } : {}),
+      guideIds: (item.guideIds ?? []).map((id) => id.toString()),
+    };
+  });
+}
+
+export function getActivePackages(): Promise<PublicPackage[]> {
+  return withFallback("packages", loadActivePackages, []);
+}
+
+export async function getActivePackagesForHomepage(): Promise<{
+  packages: PublicPackage[];
+  error: boolean;
+}> {
+  try {
+    return { packages: await loadActivePackages(false), error: false };
+  } catch (error) {
+    console.error("Failed to load public packages", error);
+    return { packages: [], error: true };
+  }
 }
 
 export function getActiveGuides(): Promise<PublicGuide[]> {

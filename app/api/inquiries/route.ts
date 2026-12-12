@@ -113,7 +113,7 @@ export async function POST(request: Request) {
 
     if (input.packageId) {
       const packageRecord = await Package.findById(input.packageId)
-        .select("isActive seatsLeft title")
+        .select("isActive seatsTotal seatsLeft title")
         .lean();
 
       if (!packageRecord) {
@@ -128,7 +128,11 @@ export async function POST(request: Request) {
           { status: 409 },
         );
       }
-      if (input.travelers > packageRecord.seatsLeft) {
+      if (
+        typeof packageRecord.seatsTotal === "number" &&
+        typeof packageRecord.seatsLeft === "number" &&
+        input.travelers > packageRecord.seatsLeft
+      ) {
         return NextResponse.json(
           { success: false, error: "প্যাকেজে পর্যাপ্ত আসন নেই" },
           { status: 409 },
